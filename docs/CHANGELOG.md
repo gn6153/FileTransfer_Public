@@ -113,7 +113,7 @@
 
 ### 문서·정리: 사용설명서·README 화면 갱신과 쓰지 않는 코드 정리 (2026-12-16, 사용자 요청)
 
-- **문서**: 배부용 PDF(`docs/manual/`, 비공개 저장소 전용)와 `docs/images/`의 화면 캡처 10장을 새 화면으로 다시 만들었고(더미 데이터), USER_GUIDE·README·UI_SPEC의 탭·로고 설명을 왼쪽 메뉴·앱 아이콘 기준으로 고쳤다. `main-remaining.png`와 `dialog-delete-remaining.png`는 이전 화면 모양 그대로다. 영상 동기화 화면 캡처(`video.png`)를 추가했다.
+- **문서**: 사용설명서 PDF(`docs/manual/`, 공개용으로 일부 표현을 바꾼 판)와 `docs/images/`의 화면 캡처 10장을 새 화면으로 다시 만들었다(더미 데이터). USER_GUIDE·README·UI_SPEC의 탭·로고 설명을 왼쪽 메뉴·앱 아이콘 기준으로 고쳤다. `main-remaining.png`와 `dialog-delete-remaining.png`는 이전 화면 모양 그대로다. 영상 동기화 화면 캡처(`video.png`)를 추가했다.
 - **정리**: 쓰지 않게 된 `assets/logo.png`(예전 헤더 로고)를 삭제하고 `runtime_check`는 헤더 아이콘(`assets/app_40.png`)을 확인하도록 바꿨다. 화살표를 그림으로 바꾸면서 쓰지 않는 `Arrow.TLabel`·`Send.Arrow.TLabel` 스타일을 지웠다.
 
 ### UI: 내용이 같은 파일을 건너뛴 사유 안내 (2026-12-16, 사용자 승인)
