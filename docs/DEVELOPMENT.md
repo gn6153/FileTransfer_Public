@@ -46,7 +46,7 @@ python -m venv .venv-build
 .venv-build\Scripts\python.exe tools\build_windows.py
 ```
 
-빌드 스크립트는 PyInstaller로 `FileTransfer.exe`(로고·아이콘 포함)를 만들고 내장 런타임을 검사한 뒤 `dist\FileTransfer.zip`을 생성합니다. ZIP에는 EXE, EXE의 `.sha256`, 저장소 루트의 [설치안내.txt](../설치안내.txt)가 들어갑니다. ZIP 자체의 해시는 `dist\FileTransfer.zip.sha256`에 별도로 저장합니다. 사무실별 설정이나 명령 사용법을 바꿀 때는 [설치 및 사용 가이드](USER_GUIDE.md)와 TXT를 함께 검토한 다음 ZIP을 다시 빌드합니다. 공개 저장소에는 회사 로고(`assets/logo.png`)가 없어 로고 없이 실행되며, 빌드 시 아이콘이 필요하면 직접 `assets/logo.png`를 넣고 `tools/make_icon.py`를 실행합니다.
+빌드 스크립트는 PyInstaller로 `FileTransfer.exe`(로고·아이콘 포함)를 만들고 내장 런타임을 검사한 뒤 `dist\FileTransfer.zip`을 생성합니다. ZIP에는 EXE, EXE의 `.sha256`, 저장소 루트의 [설치안내.txt](../설치안내.txt)가 들어갑니다. ZIP 자체의 해시는 `dist\FileTransfer.zip.sha256`에 별도로 저장합니다. 사무실별 설정이나 명령 사용법을 바꿀 때는 [설치 및 사용 가이드](USER_GUIDE.md)와 TXT를 함께 검토한 다음 ZIP을 다시 빌드합니다.
 
 ```powershell
 Get-FileHash -Algorithm SHA256 .\FileTransfer.zip

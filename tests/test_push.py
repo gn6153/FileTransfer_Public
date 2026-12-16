@@ -327,6 +327,31 @@ class ConfirmWindow(unittest.TestCase):
         self.assertFalse(dialog.result)
 
 
+    def test_the_window_says_that_same_size_files_with_identical_content_are_skipped(self):
+        root = tk.Tk()
+        self.addCleanup(root.destroy)
+        theme.install(root)
+        seen = {}
+        note = "크기가 같은 파일은 수정 시각만 달라도 내용이 같으면 덮어쓰지 않고 건너뜁니다."
+
+        def inspect(tries=0):
+            dialog = next((child for child in root.winfo_children()
+                           if isinstance(child, local.SendConfirmDialog)), None)
+            if dialog is None and tries < 40:
+                root.after(50, inspect, tries + 1)
+                return
+            seen["note"] = any(str(widget.cget("text")) == note for widget in walk(dialog) if isinstance(widget, tk.Label))
+            dialog.cancel()
+
+        same_size_old = FileState(400, OLD, 0, 0, 0, 0o100644, False)
+        new = FileState(400, NEW, 0, 0, 0, 0o100644, False)
+        different = FileState(300, OLD, 0, 0, 0, 0o100644, False)
+        for target, expected in ((same_size_old, True), (different, False)):
+            seen.clear()
+            root.after(300, inspect)
+            local.SendConfirmDialog(root, "서울", "광주", "x", [push.DownloadItem("a", Path("a"), new, target)], 0, 0)
+            self.assertEqual(seen["note"], expected)
+
 class SendingScreen(Window):
     """Seoul's window sending to, and receiving from, a Gwangju that runs behind the fake server."""
 
@@ -414,7 +439,7 @@ class SendingScreen(Window):
         self.assertEqual(app.transfer_button.cget("text"), "가져오기")
         self.sending()
         self.assertEqual((app.source_label.cget("text"), app.target_label.cget("text")), ("서울", "광주"))
-        self.assertEqual(str(app.target_label.cget("style")), "Warn.App.TLabel")
+        self.assertEqual(str(app.target_label.cget("style")), "Gwangju.Office.App.TLabel")
         self.assertEqual(self.pane_title("서울"), "보내는 곳 · 서울")
         self.assertEqual(self.pane_title("광주"), "받는 곳 · 광주 (파일이 바뀜)")
         self.assertEqual(self.source_tree().set("new.txt", "comparison"), "● 광주에 없음")
@@ -430,9 +455,25 @@ class SendingScreen(Window):
         self.assertEqual(self.strip()[:3], ("ok", "보내기 완료 · 2개", "보냄 2 · 건너뜀 1"))
         self.assertNotIn("보내기 완료", self.titles(), "창은 뜨지 않는다")
         app.way.set("recv"); app.change_way(); self.settle()
-        self.assertEqual((app.source_label.cget("text"), str(app.target_label.cget("style"))), ("광주", "App.TLabel"))
+        self.assertEqual((app.source_label.cget("text"), str(app.target_label.cget("style"))), ("광주", "Seoul.Office.App.TLabel"))
         self.assertEqual(self.pane_title("광주"), "광주 원본")
         self.assertEqual(app.transfer_button.cget("text"), "가져오기")
+
+    def test_a_range_selected_over_a_collapsed_folder_sends_its_contents_too(self):
+        """Shift+click over a collapsed folder also selects its hidden placeholder row; it is not an item."""
+        put(self.seoul, "dir/inner.txt", b"inner", NEW)
+        put(self.seoul, "new.txt", b"new", NEW)
+        app = self.open_connected()
+        self.sending()
+        tree = self.source_tree()
+        placeholder = "dir/:placeholder"
+        self.assertTrue(tree.exists(placeholder))
+        tree.selection_set("dir", placeholder, "new.txt")
+        self.root.update()
+        self.assertEqual(app.transfer_button.cget("text"), "광주로 항목 2개 보내기")
+        app.start()
+        self.settle()
+        self.assertEqual(snapshot(self.gwangju), {"dir/inner.txt": b"inner", "new.txt": b"new"}, self.asked)
 
     def test_cancelling_the_confirmation_writes_nothing(self):
         put(self.seoul, "new.txt", b"new")

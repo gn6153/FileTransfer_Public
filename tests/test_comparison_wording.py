@@ -23,11 +23,11 @@ def state(size, seconds):
 
 
 class CompareLabelTests(unittest.TestCase):
-    def test_every_state_has_one_wording_and_only_missing_items_get_a_row_color(self):
+    def test_every_state_has_one_wording_and_only_missing_and_source_newer_items_get_a_row_color(self):
         cases = {
             "서울 없음": ("● 서울에 없음", "cmp_missing"),
-            "광주 최신 · 크기 다름": ("▲ 광주 최신 · 크기 다름", ""),
-            "광주 최신 · 크기 같음": ("▲ 광주 최신 · 크기 같음", ""),
+            "광주 최신 · 크기 다름": ("▲ 광주 최신 · 크기 다름", "cmp_newer"),
+            "광주 최신 · 크기 같음": ("▲ 광주 최신 · 크기 같음", "cmp_newer"),
             "서울 최신 · 크기 같음": ("같음 · 서울 날짜만 최신", ""),
             "수정 시각 같음 · 크기 다름": ("△ 수정 시각 같음 · 크기 다름", ""),
             "수정 시각 같음 · 크기 같음": ("같음", ""),
@@ -72,7 +72,7 @@ class FrameAndCutTests(unittest.TestCase):
         self.assertEqual(frame_columns(sync.Frame("f", None, state(1, NEW)), "광주", "서울"), ("● 광주에 없음", "target_only"))
         self.assertEqual(frame_columns(sync.Frame("f", state(1, NEW), state(1, NEW)), "광주", "서울"), ("같음", ""))
         self.assertEqual(frame_columns(sync.Frame("f", state(2, NEW), state(1, OLD)), "광주", "서울"),
-                         ("▲ 광주 최신 · 크기 다름", ""))
+                         ("▲ 광주 최신 · 크기 다름", "cmp_newer"))
         self.assertEqual(frame_columns(sync.Frame("f", state(1, OLD), state(1, NEW)), "광주", "서울"),
                          ("같음 · 서울 날짜만 최신", ""))
         self.assertEqual(frame_columns(sync.Frame("f", state(2, OLD), state(1, NEW)), "광주", "서울"),
@@ -94,7 +94,7 @@ class FrameAndCutTests(unittest.TestCase):
                           " · 같음(서울 날짜만 최신) 1",
                           "cmp_missing"))
 
-    def test_a_cut_row_is_colored_only_when_it_is_missing_here_or_only_has_frames_of_mine(self):
+    def test_a_cut_row_is_red_when_missing_here_amber_when_the_source_is_newer_and_light_red_when_only_mine_are_extra(self):
         same = state(5, MID)
         self.assertEqual(cut_comparison(sync.cut_info("a", {"f": same}, {"f": same}), "광주", "서울"), ("같음", ""))
         self.assertEqual(cut_comparison(sync.cut_info("a", {"f": same}, None), "광주", "서울"),
@@ -102,7 +102,11 @@ class FrameAndCutTests(unittest.TestCase):
         only_mine = sync.cut_info("a", {"f": same}, {"f": same, "x": same})
         self.assertEqual(cut_comparison(only_mine, "광주", "서울"), ("● 광주에 없음 1", "target_only"))
         newer = sync.cut_info("a", {"f": state(5, NEW)}, {"f": state(5, OLD), "x": same})
-        self.assertEqual(cut_comparison(newer, "광주", "서울"), ("▲ 광주 최신 1 · ● 광주에 없음 1", ""))
+        self.assertEqual(cut_comparison(newer, "광주", "서울"), ("▲ 광주 최신 1 · ● 광주에 없음 1", "cmp_newer"))
+        self.assertEqual(cut_comparison(sync.cut_info("a", {"f": state(5, NEW)}, {"f": state(5, OLD)}), "광주", "서울"),
+                         ("▲ 광주 최신 1", "cmp_newer"))
+        both = sync.cut_info("a", {"f": state(5, NEW), "g": state(5, NEW)}, {"f": state(5, OLD)})
+        self.assertEqual(cut_comparison(both, "광주", "서울")[1], "cmp_missing")
 
 
 class ListTests(unittest.TestCase):

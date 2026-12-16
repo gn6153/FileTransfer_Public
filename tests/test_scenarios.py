@@ -1304,8 +1304,8 @@ class SequenceScenarios(Window):
         put(self.gw_drive, f"{render}/b.mp4", b"B" * 50)
         self.build()
         view = self.open_episode("edit", "epi_020")
-        self.assertEqual([button.cget("text") for button in self.app.mode_buttons],
-                         ["일반", "시퀀스", "영상", "어셋", "애니데이터"])
+        self.assertEqual(list(self.app.nav_labels.values()),
+                         ["일반 전송", "시퀀스 동기화", "영상 동기화", "어셋", "애니데이터 동기화"])
         theirs_time, theirs_size, mine_time, mine_size, compare, size = view.items.item("a.mov", "values")
         self.assertRegex(theirs_time, r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$")
         self.assertRegex(mine_time, r"^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$")

@@ -74,6 +74,8 @@ def cut_comparison(info, source_office, my_office):
     tag = ""
     if info.new:
         tag = "cmp_missing"
+    elif info.newer:
+        tag = "cmp_newer"   # 원본이 더 최신인 프레임이 있으면 호박색(없는 프레임이 있으면 빨강이 우선)
     elif info.extra and not (info.newer or info.older or info.same_time):
         tag = "target_only"
     return " · ".join(parts) or "같음", tag
@@ -150,6 +152,7 @@ class SequenceView:
             tree.heading(column, text=label, anchor="w")
             tree.column(column, width=width, minwidth=60, stretch=column == columns[-1], anchor="w")
         tree.tag_configure("cmp_missing", foreground=theme.red_text)
+        tree.tag_configure("cmp_newer", foreground=theme.warn)
         tree.tag_configure("target_only", foreground=theme.red_soft)
         tree.tag_configure("muted", foreground=theme.text_mute)
         hover_rows(tree, theme.surface_pick)

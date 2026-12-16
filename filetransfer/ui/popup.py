@@ -11,6 +11,7 @@ pasted into the text: it goes into a box that shows five rows and scrolls, and a
 import ctypes
 import os
 import tkinter as tk
+from pathlib import Path
 from tkinter import simpledialog, ttk
 
 from . import theme
@@ -26,11 +27,34 @@ NARROW, NORMAL, WIDE = 440, 640, 760   # 창 폭은 세 가지만 쓴다
 LIST_ROWS = 5
 
 
-def kind_label(card, kind):
-    """The kind in words and in a filled square with a letter: neither depends on the color alone."""
+ICONS = {"info": "info", "warning": "warn", "error": "er", "question": "q", "send": "send"}
+
+
+def kind_icon(master, name):
+    """assets/modal_<name>_<px>.png (bold filled icons), the size that fits the screen scale; None if it cannot be read."""
+    try:
+        scale = max(1.0, master.winfo_fpixels("1i") / 96)
+    except tk.TclError:
+        scale = 1.0
+    wanted = 32 * scale
+    size = next((size for size in (32, 48, 64) if size >= wanted - 1), 64)
+    path = Path(__file__).resolve().parents[2] / "assets" / f"modal_{name}_{size}.png"
+    try:
+        return tk.PhotoImage(master=master, file=str(path))
+    except tk.TclError:
+        return None
+
+
+def kind_label(card, kind, icon=None):
+    """The kind in words and a bold icon: neither depends on the color alone. `icon` picks another picture (e.g. "send")."""
     word, symbol, color = KINDS[kind]
     row = ttk.Frame(card, style="Card.TFrame")
-    mark = tk.Label(row, text=symbol, font="font_bold", foreground=theme.bg, background=color, width=2, borderwidth=0)
+    picture = kind_icon(row, icon or ICONS[kind])
+    if picture is not None:
+        mark = tk.Label(row, image=picture, background=theme.surface, borderwidth=0)
+        mark.image = picture   # 그림은 라벨이 붙들고 있어야 사라지지 않는다
+    else:
+        mark = tk.Label(row, text=symbol, font="font_bold", foreground=theme.bg, background=color, width=2, borderwidth=0)
     mark.pack(side="left")
     tk.Label(row, text=word, font="font_bold", foreground=color, background=theme.surface).pack(
         side="left", padx=(theme.space_2, 0))

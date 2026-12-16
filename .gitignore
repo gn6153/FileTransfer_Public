@@ -5,3 +5,4 @@ local_test/
 /build/
 /dist/
 tests/tmp*/
+/design/시안/

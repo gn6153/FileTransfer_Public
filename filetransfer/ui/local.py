@@ -63,7 +63,8 @@ def compare_label(text, source_office):
     """(text shown in the comparison column, row tag) for the other office's side.
 
     The wording is the same on the main lists and on the sequence and video screens (UI_SPEC 14.2). Only a row
-    whose item is missing on this PC gets a row color; every other state is told by its symbol and its words.
+    whose item is missing on this PC (red) or whose source copy is the newer one (amber) gets a row color; every other
+    state is told by its symbol and its words.
     """
     base = text.split(" · ", 1)[0]
     if base.endswith("없음"):
@@ -72,7 +73,9 @@ def compare_label(text, source_office):
     if text == f"{mine} 최신 · 크기 같음":
         return f"같음 · {mine} 날짜만 최신", ""
     if text.startswith(("광주 최신", "서울 최신")):
-        return f"{'▲' if text.startswith(source_office) else '▼'} {text}", ""
+        if text.startswith(source_office):
+            return f"▲ {text}", "cmp_newer"
+        return f"▼ {text}", ""
     if "다름" in text:
         return f"△ {text}", ""
     if text == "수정 시각 같음 · 크기 같음":
@@ -129,13 +132,32 @@ def display_work_path(relative):
     return str(relative)
 
 
-def load_logo(parent):
-    path = Path(__file__).resolve().parents[2] / "assets" / "logo.png"
+def screen_scale(widget):
+    """How much bigger than 100% the screen is drawn (1.0, 1.25, 1.5, 2.0 ...)."""
     try:
-        original = tk.PhotoImage(master=parent, file=str(path))
+        return max(1.0, widget.winfo_fpixels("1i") / 96)
+    except tk.TclError:
+        return 1.0
+
+
+def load_icon(parent, name, wanted, sizes):
+    """assets/<name>_<px>.png in the smallest prepared size that is at least `wanted` pixels (the largest if none is)."""
+    folder = Path(__file__).resolve().parents[2] / "assets"
+    size = next((size for size in sizes if size >= wanted - 1), sizes[-1])
+    try:
+        return tk.PhotoImage(master=parent, file=str(folder / f"{name}_{size}.png"))
     except tk.TclError:
         return None
-    return original.subsample(max(1, (original.height() + 47) // 48))
+
+
+def load_logo(parent):
+    """The app icon for the header: 34 px at 100% screen scale."""
+    return load_icon(parent, "app", round(34 * screen_scale(parent)), (32, 40, 48, 64))
+
+
+def office_style(office):
+    """Label style that writes an office name in its own color (Seoul sky blue, Gwangju purple)."""
+    return f"{theme.offices[office][0]}.Office.App.TLabel" if office in theme.offices else "App.TLabel"
 
 
 def amount(size):
@@ -305,7 +327,14 @@ class SendConfirmDialog(simpledialog.Dialog):
 
     def body(self, master):
         card = theme.dialog_card(self, master)
-        ttk.Label(card, text=f"⬆ {self.mine} → {self.other} 보내기", style="Warn.CardTitle.TLabel").pack(anchor="w")
+        title = ttk.Frame(card, style="Card.TFrame")
+        title.pack(anchor="w")
+        picture = messagebox.kind_icon(title, "send")
+        if picture is not None:
+            icon = tk.Label(title, image=picture, background=theme.surface, borderwidth=0)
+            icon.image = picture
+            icon.pack(side="left", padx=(0, theme.space_2))
+        ttk.Label(title, text=f"{self.mine} → {self.other} 보내기", style="Warn.CardTitle.TLabel").pack(side="left")
         ttk.Label(card, text=f"받는 폴더  {self.other}  {self.folder}", wraplength=messagebox.NORMAL,
                   justify="left").pack(anchor="w", pady=(theme.space_2, 0))
         count = len(self.overwritten)
@@ -316,6 +345,10 @@ class SendConfirmDialog(simpledialog.Dialog):
             for text, font, color in ((f"{self.other}의 파일 {count:,}개를 덮어씁니다.", "font_heading", theme.warn),
                                       (f"{self.other}에 있던 이전 파일은 남지 않습니다.", "font_bold", theme.text)):
                 tk.Label(box, text=text, font=font, foreground=color, background=theme.warn_bg).pack(anchor="w")
+            if any(item.source.size == item.target.size for item in self.overwritten):
+                tk.Label(box, text="크기가 같은 파일은 수정 시각만 달라도 내용이 같으면 덮어쓰지 않고 건너뜁니다.",
+                         font="font_small", foreground=theme.text, background=theme.warn_bg, justify="left",
+                         wraplength=messagebox.NORMAL).pack(anchor="w", pady=(theme.space_1, 0))
             for item in self.overwritten[:self.SHOWN]:
                 text = (f"{item.relative}\n    {self.other}(지워짐) {when(item.target)}  →  "
                         f"{self.mine}(새로 들어감) {when(item.source)}")
@@ -638,6 +671,8 @@ class FilePane:
                               highlightcolor=line)
         header = ttk.Frame(self.frame, style=f"{self.key}.Head.TFrame", padding=(theme.card_pad[0], theme.space_2))
         header.pack(fill="x")
+        # 사무실 색 막대: 서울은 하늘색, 광주는 보라색(보내기·가져오기와 상관없이 사무실마다 같은 색)
+        tk.Frame(header, width=4, background=theme.offices[self.office][1]).pack(side="left", fill="y", padx=(0, theme.space_2))
         self.title = ttk.Label(header, text=title, style=f"{self.key}.Head.Pane.TLabel")  # set_role에서 원본/대상에 맞게 바뀜
         self.title.pack(side="left")
         self.timestamp = ttk.Label(header, style=f"{self.key}.Head.Meta.TLabel")
@@ -669,14 +704,20 @@ class FilePane:
         self.tree.grid(row=0, column=0, sticky="nsew")
         scrollbar.grid(row=0, column=1, sticky="ns")
         self.tree.tag_configure("cmp_missing", foreground=theme.red_text)
+        self.tree.tag_configure("cmp_newer", foreground=theme.warn)
         self.tree.tag_configure("target_only", foreground=theme.red_soft)
         self.tree.tag_configure("branch_error", foreground=theme.red_text)
-        # 표는 줄 하나에 색을 하나만 쓸 수 있다. 줄 색은 내 쪽에 없는 항목(빨강)과 내 쪽에만 있는 항목(연한 빨강)뿐이고
+        # 표는 줄 하나에 색을 하나만 쓸 수 있다. 줄 색은 내 쪽에 없는 항목(빨강), 원본이 더 최신인 항목(호박색), 내 쪽에만 있는 항목(연한 빨강)뿐이고
         # 나머지 비교 상태는 기호(▲ ▼ △)와 글자로 구분한다(UI_SPEC 14.2).
         self.table = table
         self.states = {}
         hover_rows(self.tree, theme.surface_pick)  # 마우스를 올린 줄만 배경을 한 단계 밝게(UI_SPEC 14.6)
         CellTip(self.tree, self.cell_tip)
+
+    def chosen(self):
+        """The selected rows that are real files or folders. A Shift+click range also takes in the hidden
+        placeholder row inside a collapsed folder; it is not an item and must never be counted or sent."""
+        return tuple(row for row in self.tree.selection() if not row.endswith("/:placeholder"))
 
     def cell_tip(self, row, column):
         """The size cell tells the exact byte count (the list shows MB); a name or comparison that is cut off is shown whole."""
@@ -877,28 +918,23 @@ class TransferApp:
         root.minsize(min(theme.minimum_window[0], width), min(theme.minimum_window[1], height))
         root.protocol("WM_DELETE_WINDOW", self.close)
 
-        content = ttk.Frame(root, style="App.TFrame", padding=theme.space_4)
-        content.pack(fill="both", expand=True)
-
-        header = ttk.Frame(content, style="App.TFrame")
-        header.pack(fill="x", pady=(0, theme.space_2))
+        shell = ttk.Frame(root, style="App.TFrame")
+        shell.pack(fill="both", expand=True)
+        header = ttk.Frame(shell, style="App.TFrame", padding=(theme.space_4, theme.space_3))
+        header.pack(fill="x")
+        ttk.Separator(shell).pack(fill="x")
+        body = ttk.Frame(shell, style="App.TFrame")
+        body.pack(fill="both", expand=True)
         self.logo = load_logo(header)
         if self.logo is not None:
-            ttk.Label(header, image=self.logo, style="App.TLabel").pack(side="left", padx=(0, theme.space_2))
-        self.title_label = ttk.Label(header, text="FileTransfer", style="Seoul.Title.App.TLabel")
+            ttk.Label(header, image=self.logo, style="App.TLabel").pack(side="left", padx=(0, theme.space_3))
+        self.title_label = ttk.Label(header, text="File Transfer", style="Title.App.TLabel")
         self.title_label.pack(side="left")
         self.mode_buttons = []
-        if drive is not None:
-            # 연결 설정에 작업 드라이브가 있으면 일반 전송 | 시퀀스 | 영상 | 어셋 | 애니데이터 탭을 둔다. 머리줄 한 줄에 함께 둔다.
-            tabs = ttk.Frame(header, style="App.TFrame")
-            tabs.pack(side="left", padx=(theme.space_4, 0))
-            self.mode_var = tk.StringVar(value="normal")
-            for value, text in (("normal", "일반"), ("sequence", "시퀀스"), ("video", "영상"),
-                                ("asset", "어셋"), ("shot", "애니데이터")):
-                button = ttk.Radiobutton(tabs, text=text, value=value, variable=self.mode_var,
-                                         style="Segment.TRadiobutton", command=self.change_mode)
-                button.pack(side="left")
-                self.mode_buttons.append(button)
+        self.mode_var = tk.StringVar(value="normal")
+        self.build_sidebar(body, drive is not None)
+        content = ttk.Frame(body, style="App.TFrame", padding=theme.space_4)
+        content.pack(side="left", fill="both", expand=True)
         setup = ttk.Frame(header, style="App.TFrame")
         setup.pack(side="right")
         ttk.Label(setup, text="내 사무실", style="App.TLabel").pack(side="left", padx=(0, theme.space_2))
@@ -938,8 +974,6 @@ class TransferApp:
                 self.way_buttons.append(button)
         # 전송 방향은 "다른 사무실 → 내 사무실"로 고정한다. 반대 방향 전환은 개발 테스트용이라 화면에는 두지 않는다.
         # (단추와 reverse_direction은 필요할 때 pack만 하면 되살릴 수 있게 남겨 둔다.)
-        ttk.Separator(content).pack(fill="x", pady=(0, theme.space_2))
-
         picker = ttk.Frame(content, style="App.TFrame")
         self.picker_frame = picker
         picker.pack(fill="x", pady=(0, theme.space_2))
@@ -981,8 +1015,10 @@ class TransferApp:
         panes.columnconfigure((0, 2), weight=1, uniform="offices")
         panes.columnconfigure(1, minsize=44)
         panes.rowconfigure(0, weight=1)
-        arrow = self.pane_arrow = ttk.Label(panes, text="→", style="Arrow.TLabel", anchor="center")
-        arrow.grid(row=0, column=1, padx=8, ipadx=3, ipady=3)
+        arrow = self.pane_arrow = tk.Canvas(panes, width=44, height=44, background=theme.bg, highlightthickness=0, takefocus=False)
+        self.pane_arrow_shape = arrow.create_polygon(
+            4, 17, 24, 17, 24, 7, 40, 22, 24, 37, 24, 27, 4, 27, fill=theme.brand_red, outline="")  # 상자 없는 굵은 화살표
+        arrow.grid(row=0, column=1, padx=4)
         self.gwangju = FilePane(panes, "광주 원본", self.sort_by)
         self.seoul = FilePane(panes, "서울 대상", self.sort_by)
         self.panes = {"광주": self.gwangju, "서울": self.seoul}
@@ -1091,6 +1127,70 @@ class TransferApp:
         root.bind_all("<ButtonPress-1>", self.on_busy_click, add="+")
 
         defer_sash_drag(split)
+
+    NAV_ITEMS = (("normal", "일반 전송", "transfer"), ("sequence", "시퀀스 동기화", "sync"), ("video", "영상 동기화", "film"),
+                 ("asset", "어셋", "layers"), ("shot", "애니데이터 동기화", "cube"))
+    SIDEBAR_WIDE, SIDEBAR_NARROW = 224, 64
+    FULL_SIDEBAR_FROM = 1440    # 창이 이보다 좁으면 사이드바는 아이콘만 남긴다(두 목록의 네 열이 모두 보이게)
+
+    def build_sidebar(self, parent, with_modes):
+        """The screens (일반 전송 · 시퀀스 · 영상 · 어셋 · 애니데이터) down the left, 전송 이력 at the bottom."""
+        scale = screen_scale(parent)
+        wanted = round(20 * scale)
+        self.nav_icons = {}
+        self.side_frame = tk.Frame(parent, background=theme.bg, width=self.SIDEBAR_WIDE)
+        self.side_frame.pack(side="left", fill="y")
+        self.side_frame.pack_propagate(False)
+        tk.Frame(parent, width=1, background=theme.line).pack(side="left", fill="y")
+        self.nav_bars, self.nav_labels = {}, {}
+        items = self.NAV_ITEMS if with_modes else self.NAV_ITEMS[:1]
+        top = tk.Frame(self.side_frame, background=theme.bg)
+        top.pack(side="top", fill="x", pady=(theme.space_3, 0))
+        for value, label, icon_name in items:
+            icon = load_icon(parent, f"nav_{'history' if icon_name == 'history' else icon_name}", wanted, (20, 25, 30, 40))
+            self.nav_icons[value] = icon
+            row = tk.Frame(top, background=theme.bg)
+            row.pack(fill="x", pady=(0, 2))
+            bar = tk.Frame(row, width=3, background=theme.bg)
+            bar.pack(side="left", fill="y")
+            button = ttk.Radiobutton(row, text=label, value=value, variable=self.mode_var, style="Nav.TRadiobutton",
+                                     command=self.change_mode, image=icon or "", compound="left")
+            button.pack(side="left", fill="x", expand=True)
+            self.nav_bars[value], self.nav_labels[value] = bar, label
+            self.mode_buttons.append(button)
+            Tooltip(button, lambda value=value: self.nav_labels[value] if self.sidebar_narrow else "")
+        bottom = tk.Frame(self.side_frame, background=theme.bg)
+        bottom.pack(side="bottom", fill="x", pady=(0, theme.space_3))
+        tk.Frame(bottom, height=1, background=theme.line).pack(fill="x", padx=theme.space_3, pady=(0, theme.space_2))
+        self.history_icon = load_icon(parent, "nav_history", wanted, (20, 25, 30, 40))
+        row = tk.Frame(bottom, background=theme.bg)
+        row.pack(fill="x")
+        tk.Frame(row, width=3, background=theme.bg).pack(side="left", fill="y")
+        self.history_button = ttk.Button(row, text="전송 이력", style="Nav.TButton", command=self.toggle_dock,
+                                         image=self.history_icon or "", compound="left", takefocus=False)
+        self.history_button.pack(side="left", fill="x", expand=True)
+        Tooltip(self.history_button, lambda: "전송 이력(결과·로그) 펼치기·접기")
+        self.sidebar_narrow = False
+        self.mode_var.trace_add("write", lambda *_: self.mark_sidebar())
+        self.mark_sidebar()
+        self.root.bind("<Configure>", self.fit_sidebar, add="+")
+
+    def mark_sidebar(self):
+        """The red bar at the left of the screen that is open now."""
+        for value, bar in self.nav_bars.items():
+            bar.configure(background=theme.brand_red if self.mode_var.get() == value else theme.bg)
+
+    def fit_sidebar(self, event=None):
+        if event is not None and event.widget is not self.root:
+            return
+        narrow = self.root.winfo_width() < self.FULL_SIDEBAR_FROM
+        if narrow == self.sidebar_narrow:
+            return
+        self.sidebar_narrow = narrow
+        self.side_frame.configure(width=self.SIDEBAR_NARROW if narrow else self.SIDEBAR_WIDE)
+        for value, button in zip(self.nav_labels, self.mode_buttons):
+            button.configure(text="" if narrow else self.nav_labels[value])
+        self.history_button.configure(text="" if narrow else "전송 이력")
 
     def toggle_dock(self):
         """Open or close the results and log area under the lists. Closed, only the one-line bar is left."""
@@ -1226,7 +1326,7 @@ class TransferApp:
     def trace_press(self, event=None):
         """Also records a press on the disabled button, which runs no command."""
         if self.mode == "normal":
-            chosen = " · ".join(f"{site} 목록 선택 {len(self.panes[site].tree.selection())}개"
+            chosen = " · ".join(f"{site} 목록 선택 {len(self.panes[site].chosen())}개"
                                 for site in (self.source_site, self.target_site))
         else:
             chosen = f"선택 {len(self.seq.selected()) if self.seq is not None else 0}개"
@@ -1306,7 +1406,7 @@ class TransferApp:
         if self.mode != "normal":
             self.update_sequence_button(len(self.seq.selected()))
             return
-        count = len(self.panes[self.source_site].tree.selection())
+        count = len(self.panes[self.source_site].chosen())
         self.transfer_button.configure(text=self.action_text("항목", count),
                                        state="normal" if count and self.job is None and not self.waiting
                                        and not self.busy else "disabled")
@@ -1347,7 +1447,7 @@ class TransferApp:
         state = self.panel_files.get(office, {}).get(key)
         if state is None or not state.directory:
             return None
-        selected = self.panes[self.source_site].tree.selection()
+        selected = self.panes[self.source_site].chosen()
         target_keys = {path for path in self.open_paths if path.casefold() == key.casefold()}
         if opening and not target_keys:
             self.load_children(key, paired_paths(self.roots, self.relative), self.source_site)
@@ -1405,7 +1505,8 @@ class TransferApp:
         self.source_label.configure(text=source_site)
         self.target_label.configure(text=target_site)
         source_key, local_key = theme.offices[source_site][0], theme.offices[local_site][0]
-        self.title_label.configure(style=f"{local_key}.Title.App.TLabel")
+        self.source_label.configure(style=office_style(source_site))
+        self.target_label.configure(style=office_style(target_site))
         self.only_missing_button.configure(text=f"{target_site}에 없는 파일·폴더만 보기")
         self.sending = self.hub is not None and source_site == local_site
         for office, pane in self.panes.items():
@@ -1511,9 +1612,9 @@ class TransferApp:
             self.target_label.configure(text=self.target_site)
         self.way.set("send" if sending else "recv")
         for label in (self.source_label, self.target_label):
-            label.configure(style="Warn.App.TLabel" if sending else "App.TLabel")
+            label.configure(style=office_style(str(label.cget("text"))))
         self.arrow_label.configure(style="Warn.App.TLabel" if sending else "Red.App.TLabel")
-        self.pane_arrow.configure(style="Send.Arrow.TLabel" if sending else "Arrow.TLabel")
+        self.pane_arrow.itemconfigure(self.pane_arrow_shape, fill=theme.warn if sending else theme.brand_red)
         self.transfer_button.configure(style="Send.Primary.TButton" if sending else "Primary.TButton")
         rules = tuple(push.PUSH_RULES.values()) if sending else tuple(POLICIES.values())
         if tuple(self.policy.cget("values")) != rules:
@@ -1762,7 +1863,7 @@ class TransferApp:
         source_site, target_site = direction or (self.source_site, self.target_site)
         paths = paths or paired_paths(self.roots, self.relative)
         if selected is None:
-            selected = self.panes[source_site].tree.selection()
+            selected = self.panes[source_site].chosen()
         if self.waiting:
             return False
         if self.remote is not None:
@@ -1844,7 +1945,7 @@ class TransferApp:
     def apply_filters(self):
         if self.panel_files and not self.waiting:
             pane = self.panes[self.source_site]
-            self.render_lists(self.source_site, pane.tree.selection())
+            self.render_lists(self.source_site, pane.chosen())
 
     def render_lists(self, source_site, selected):
         lookup = {office: {os.path.normcase(name): state for name, state in entries.items()}
@@ -2236,7 +2337,7 @@ class TransferApp:
         if not self.path_is_applied():
             self.trace("시작 안 함 · 입력한 경로가 아직 적용되지 않음")
             return
-        names = (name,) if isinstance(name, str) else name or self.panes[self.source_site].tree.selection()
+        names = (name,) if isinstance(name, str) else name or self.panes[self.source_site].chosen()
         names = unique_selection(names)
         if not names:
             self.trace("시작 안 함 · 원본 목록에 선택 항목 없음")

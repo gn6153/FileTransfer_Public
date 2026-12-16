@@ -60,6 +60,7 @@ class TransferTests(TestCase):
         ui.panes = {"광주": ui.gwangju, "서울": ui.seoul}
         for pane in ui.panes.values():
             pane.tree.selection.return_value = ()
+            pane.chosen.side_effect = lambda pane=pane: app.FilePane.chosen(pane)  # the real filter on the fake tree
         ui.path.get.return_value = str(ui.target)
         ui.path.set.side_effect = lambda value: setattr(ui.path.get, "return_value", value)
         ui.job = None

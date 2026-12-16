@@ -804,7 +804,7 @@ class StagedDownload:
             audit("file_integrity_failed")
             raise Changed("최종 반영 전 임시 파일이 변경되었습니다.")
         if target_digest == incoming:
-            result = TransferResult("건너뜀", "이미 동일한 내용입니다.")
+            result = TransferResult("건너뜀", "내용이 같아 쓰지 않았습니다. (수정 시각만 다름)")
         else:
             result = publish_staged(temporary, target_path, target)
         if result.status in ("성공", "건너뜀") and record:

@@ -39,8 +39,7 @@ def main():
     work = root / "build" / "packaging"
     release = root / "dist" / "FileTransfer"
     work.mkdir(parents=True, exist_ok=True)
-    icon = work / "FileTransfer.ico"
-    subprocess.run([sys.executable, str(root / "tools" / "make_icon.py"), str(icon)], cwd=root, check=True)
+    icon = root / "assets" / "FileTransfer.ico"  # 여러 크기(16~256px)가 들어 있는 EXE 파일 아이콘
     subprocess.run([
         sys.executable, "-m", "PyInstaller", "--onefile", "--console", "--noupx",
         "--hide-console", "hide-early", "--noconfirm", "--name", "FileTransfer",

@@ -16,8 +16,10 @@ def check_runtime():
         raise RuntimeError("The release is missing its Tk interface.")
     if not callable(local.open_window):
         raise RuntimeError("The main window is missing.")
-    if bundled is not None and not (Path(bundled) / "assets" / "logo.png").is_file():
-        raise RuntimeError("The release is missing its logo.")
+    if bundled is not None and not (Path(bundled) / "assets" / "app_40.png").is_file():
+        raise RuntimeError("The release is missing its header icon.")
+    if bundled is not None and not (Path(bundled) / "assets" / "FileTransfer.png").is_file():
+        raise RuntimeError("The release is missing its app icon.")
     with sqlite3.connect(":memory:") as database:
         database.execute("SELECT 1").fetchone()
     ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
