@@ -1,0 +1,7 @@
+.venv/
+.venv-build/
+__pycache__/
+local_test/
+/build/
+/dist/
+tests/tmp*/

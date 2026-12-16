@@ -1,0 +1,411 @@
+<title>FileTransfer UI 시안</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: 사내 도구 시안, 회사 홈페이지 톤(검정 바탕, 굵은 흰 영문, 빨강 포인트, 둥근 회색 카드)
+   웹 카드 형태의 시각 언어를 그대로 데스크톱 전송 도구로 옮긴 창
+   PICTURE 실제 크기에 가까운 앱 창 목업, 안마다 전환
+   COLOUR 검정 #000, 카드 #1a1a1a, 흰 글자, 빨강 #e3131b 하나만 강조
+   TYPE Poppins 700(영문 제목) + Noto Sans KR
+   LAYOUT 제목·탭 위, 창 목업 전체 폭, 아래에 바뀌는 점/구현 메모 2단 */
+:root{color-scheme:dark;--bg:#000;--card:#1a1a1a;--card2:#222;--line:#2e2e2e;--ink:#fff;--sub:#b5b5b5;--mute:#9a9a9a;--red:#e3131b;--red2:#ff5a5f;--ok:#9fd8a8;--warn:var(--warn);--ctl:#707070;--focus:#fff}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans KR","Malgun Gothic",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(34px,5vw,52px)/1.05 Poppins,sans-serif;letter-spacing:-.02em;margin:0 0 14px}
+.lede{color:var(--sub);max-width:62ch;margin:0}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:28px 0 18px}
+.tab{background:var(--card);color:var(--sub);border:1px solid var(--line);border-radius:999px;padding:9px 18px;font:500 15px "Noto Sans KR",sans-serif;cursor:pointer}
+.tab:hover{color:#fff}
+.tab[aria-selected=true]{background:#fff;color:#000;border-color:#fff}
+.tab b{color:var(--red2);font-weight:700}
+.tab[aria-selected=true] b{color:var(--red)}
+.cap{color:var(--sub);margin:0 0 14px}
+.cap strong{color:#fff}
+.scroll{overflow-x:auto;padding-bottom:6px}
+/* 창 공통 */
+.win{width:1180px;background:#0b0b0b;border:1px solid #333;border-radius:10px;overflow:hidden;font-size:13px;box-shadow:0 0 0 1px #000}
+.chrome{display:flex;align-items:center;height:32px;background:#141414;color:var(--mute);padding-left:12px;font-size:12px}
+.chrome span{flex:1}
+.chrome i{width:46px;text-align:center;font-style:normal}
+.hdr{display:flex;align-items:center;gap:18px;padding:12px 18px;background:linear-gradient(90deg,#1b1210,#0b0b0b 60%);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px}
+.brand b{font:700 18px Poppins,sans-serif;letter-spacing:-.01em}
+.sp{flex:1}
+.lbl{color:var(--mute);font-size:12px;margin-right:6px}
+.seg{display:inline-flex;background:#1f1f1f;border:1px solid var(--line);border-radius:8px;padding:2px}
+.seg span{padding:5px 14px;border-radius:6px;color:var(--sub)}
+.seg .on{background:#fff;color:#000;font-weight:700}
+.dir{display:inline-flex;align-items:center;gap:10px;background:#1f1f1f;border:1px solid var(--line);border-radius:8px;padding:5px 12px;font-weight:700}
+.dir em{font-style:normal;color:var(--red)}
+.swap{border:1px solid var(--line);border-radius:6px;padding:1px 7px;color:var(--sub);font-weight:400}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--ctl);background:#1f1f1f;color:#eee;border-radius:7px;padding:7px 14px;white-space:nowrap}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff;font-weight:700;padding:9px 20px}
+.btn.ghost{background:transparent}
+.btn.dis{opacity:.4}
+.input{flex:1;background:#141414;border:1px solid var(--ctl);border-radius:7px;padding:7px 12px;color:#ddd;font-family:Consolas,monospace;font-size:12.5px;overflow:hidden;white-space:nowrap}
+.row{display:flex;align-items:center;gap:10px}
+.crumb{color:var(--sub)}
+.crumb b{color:#fff}
+.crumb s{text-decoration:none;color:var(--mute);margin:0 4px}
+.card{background:var(--card);border-radius:10px;padding:14px 16px}
+.ch{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
+.ch h3{margin:0;font:600 15px Poppins,"Noto Sans KR",sans-serif;color:var(--red2)}
+.ch h3.t{color:#fff}
+.ch small{color:var(--mute);font-size:12px}
+table{border-collapse:collapse;width:100%}
+th{color:var(--mute);font-weight:500;font-size:12px;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid #232323;color:#ddd;white-space:nowrap}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+td.d{color:var(--sub);font-variant-numeric:tabular-nums}
+tr.sel td{background-color:#2a1416}
+tr.kid td:first-child{background-image:linear-gradient(#3d3d3d,#3d3d3d);background-size:1px 100%;background-position:37px 0;background-repeat:no-repeat}
+tr.kid0 td:first-child{background-position:15px 0}
+.tw{display:inline-block;width:14px;color:var(--mute);font-size:10px;text-align:center}
+.ind{display:inline-block}
+.ico{display:inline-block;vertical-align:-3px;margin:0 6px 0 2px}
+.fold{color:#fff;font-weight:500}
+.cnt{color:var(--mute)}
+.crumb a{color:#fff;text-decoration:none;border-bottom:1px dotted #666}
+.crumb a.here{border:0;font-weight:700}
+.res{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px}
+.tally{display:flex;gap:6px;margin:2px 0 10px}
+.tally button{background:transparent;border:1px solid transparent;border-radius:8px;padding:4px 12px 5px;text-align:left;cursor:pointer;font:700 22px Poppins;font-variant-numeric:tabular-nums;color:#fff}
+.tally button:hover{background:#222}
+.tally button[aria-selected=true]{background:#262626;border-color:#444}
+.tally button:disabled{opacity:.35;cursor:default}
+.tally button.s{color:var(--ok)}.tally button.k{color:var(--warn)}.tally button.f{color:var(--red2)}
+.tally small{display:block;font:400 12px "Noto Sans KR";color:var(--mute)}
+.empty{color:var(--mute);padding:14px 8px}
+tr.hov td{background-color:#202020}
+.enter{float:right;color:#fff;border:1px solid #444;border-radius:6px;padding:0 8px;font-size:12px;margin-left:10px}
+.hint{color:var(--mute);font-size:12px;margin-left:auto}
+.hint b{color:var(--sub);font-weight:500}
+.rt{table-layout:fixed}
+.rt th{position:relative;user-select:none}
+.rt td{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rz{position:absolute;right:-4px;top:0;bottom:0;width:9px;cursor:col-resize;z-index:1}
+.rz::after{content:"";position:absolute;left:4px;top:6px;bottom:6px;width:1px;background:var(--ctl)}
+.rz:hover::after,.rz.on::after{background:#fff;width:2px}
+.rt tbody tr{cursor:default}
+.rt tbody tr.pick td{background-color:#262626}
+.detail{margin-top:8px;padding:8px 10px;background:#141414;border-radius:7px;color:var(--sub);font-size:12.5px;line-height:1.6;min-height:2.6em}
+.detail b{color:#fff;font-weight:500}
+.st{font-weight:700;white-space:nowrap}
+.st.s{color:var(--ok)}.st.f{color:var(--red2)}.st.k{color:var(--warn)}
+.why{color:var(--sub)}
+.ck{display:inline-block;width:14px;height:14px;border:1.5px solid #8a8a8a;border-radius:3px;vertical-align:-2px;margin-right:8px}
+tr.sel .ck{background:var(--red);border-color:var(--red)}
+.fd{color:#e9c46a;margin-right:6px}
+.chip{font-size:12.5px;color:var(--sub)}
+.chip.new{color:var(--red2)}
+.chip.up{color:#fff}
+.chip.same{color:var(--mute)}
+.chip.warn{color:var(--warn)}
+.filters{display:flex;gap:14px;align-items:center;color:var(--sub);font-size:12.5px;padding:8px 0 2px}
+.tg{display:inline-flex;align-items:center;gap:6px}
+.tg i{width:26px;height:14px;border-radius:999px;background:#333;position:relative}
+.tg i::after{content:"";position:absolute;left:2px;top:2px;width:10px;height:10px;border-radius:50%;background:#999}
+.tg.on i{background:var(--red)}
+.tg.on i::after{left:14px;background:#fff}
+.bar{height:6px;background:#262626;border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red);border-radius:999px}
+.log{font-family:Consolas,"Noto Sans KR",monospace;font-size:12px;color:var(--sub);line-height:1.7}
+.log b{font-weight:500}
+.log .s{color:var(--ok)}.log .f{color:var(--red2)}.log .k{color:var(--warn)}
+.sel-btn{display:inline-flex;align-items:center;gap:8px;background:#141414;border:1px solid var(--ctl);border-radius:7px;padding:7px 12px;color:#eee}
+.sel-btn::after{content:"▾";color:var(--mute)}
+/* 안 A */
+.a-body{padding:16px 18px;display:grid;gap:12px}
+.a-panes{display:grid;grid-template-columns:1fr 44px 1fr;align-items:stretch}
+.a-mid{display:grid;place-items:center;color:var(--red);font:700 22px Poppins}
+.a-foot{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;background:var(--card);border-radius:10px;padding:12px 16px}
+/* 안 B */
+.b-win{display:grid;grid-template-columns:230px 1fr}
+.side{background:#111;border-right:1px solid var(--line);padding:16px;display:grid;gap:18px;align-content:start;min-height:600px}
+.side h4{margin:0 0 8px;color:var(--mute);font-weight:500;font-size:12px}
+.radio{display:grid;gap:6px}
+.radio span{padding:6px 10px;border-radius:7px;color:var(--sub)}
+.radio .on{background:#2a1416;color:#fff;box-shadow:inset 3px 0 0 var(--red)}
+.b-main{padding:16px 18px;display:grid;gap:12px;align-content:start}
+.b-main th.g{color:var(--red);border-bottom:1px solid #4a1a1d}
+/* 안 C */
+.c-body{padding:18px;display:grid;gap:14px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.step{background:var(--card);border-radius:12px;padding:16px 18px;min-height:132px;position:relative}
+.step h3{margin:0 0 6px;font:600 15px Poppins,"Noto Sans KR";color:var(--red2)}
+.step p{margin:0;color:var(--sub);font-size:12.5px}
+.step .big{font:700 26px Poppins;color:#fff;margin-top:8px}
+.step.cur{outline:1px solid var(--red)}
+.step .no{position:absolute;right:16px;top:12px;font:700 34px Poppins;color:#2b2b2b}
+/* 대화상자 */
+.dlg{width:520px;background:var(--card);border:1px solid #333;border-radius:12px;padding:20px 22px;font-size:13px}
+.dlg h3{margin:0 0 4px;font:600 16px Poppins,"Noto Sans KR"}
+.dlg .nm{color:var(--sub);margin-bottom:14px;font-family:Consolas,monospace}
+.cmp{display:grid;grid-template-columns:70px 1fr 1fr;gap:8px 14px;background:#141414;border-radius:8px;padding:12px 14px;margin-bottom:16px}
+.cmp .h{color:var(--mute);font-size:12px}
+.cmp .r{color:var(--red2);font-weight:700}
+/* 아래 설명 */
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-top:28px}
+.note{background:var(--card);border-radius:12px;padding:20px 22px}
+.note h2{margin:0 0 10px;font:600 18px Poppins,"Noto Sans KR",sans-serif;color:var(--red2)}
+.note ul{margin:0;padding-left:18px;color:#ddd}
+.note li{margin:4px 0}
+.note li small{color:var(--mute)}
+.shot{border:1px solid #333;border-radius:8px;display:block}
+.pick{display:inline-block;background:var(--red);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:1px 10px;margin-left:8px;vertical-align:2px}
+.dlgrow{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;margin-top:22px}
+.dlgrow p{flex:1 1 260px;color:var(--sub);margin:0}
+</style>
+
+<div class="band"><div class="wrap">
+  <h1>FileTransfer UI 시안</h1>
+  <p class="lede">회사 홈페이지의 검정 바탕, 굵은 흰 영문 제목, 빨강 포인트, 둥근 회색 카드를 그대로 가져왔습니다. 기능은 지금 앱에 있는 것만 넣었고, 파일 목록은 예시입니다. 로고 자리는 원본을 받으면 교체합니다.</p>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-v="now">지금 화면</button>
+    <button class="tab" role="tab" data-v="a" aria-selected="true"><b>A</b> 좌우 두 패널 <span class="pick">추천</span></button>
+    <button class="tab" role="tab" data-v="b"><b>B</b> 사이드바 + 비교표</button>
+    <button class="tab" role="tab" data-v="c"><b>C</b> 단계형 카드</button>
+  </div>
+
+  <!-- 지금 -->
+  <section data-p="now" hidden>
+    <p class="cap"><strong>지금 화면</strong> · 기본 ttk 테마. 설정·경로·목록·필터·진행률·로그가 위에서 아래로 쌓여 있고, 어떤 단추가 주요 동작인지 구분이 없습니다.</p>
+    <div class="scroll"><img class="shot" src="data:image/png;base64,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" alt="현재 FileTransfer 화면 캡처" width="933" height="467"></div>
+  </section>
+
+  <!-- A -->
+  <section data-p="a">
+    <p class="cap"><strong>A. 좌우 두 패널</strong> · 2차 수정: 선택 줄의 빨간 세로선 제거, 비교는 테두리 없는 색 글자로, 폴더는 펼치는 트리(들여쓰기 + 연결선)로, 아래에 전송 결과와 전송 로그를 나란히 배치.</p>
+    <div class="scroll"><div class="win">
+      <div class="chrome"><span>FileTransfer</span><i>—</i><i>☐</i><i>✕</i></div>
+      <div class="hdr">
+        <div class="brand"><svg width="44" height="44" viewBox="0 0 44 44" aria-label="로고 자리(임시)"><ellipse cx="22" cy="22" rx="19" ry="20" fill="none" stroke="#e3131b" stroke-width="1.6" transform="rotate(-18 22 22)"/><text x="22" y="20" text-anchor="middle" font-family="Poppins" font-weight="700" font-style="italic" font-size="9" fill="#e3131b">DREAM</text><text x="22" y="29" text-anchor="middle" font-family="Poppins" font-weight="700" font-style="italic" font-size="8" fill="#e3131b">FACTORY</text></svg><b>FileTransfer</b></div>
+        <div class="sp"></div>
+        <span class="lbl">내 사무실</span><span class="seg"><span class="on">서울</span><span>광주</span></span>
+        <span class="lbl" style="margin-left:10px">전송 방향</span><span class="dir">광주 <em>→</em> 서울 <span class="swap">⇄</span></span>
+      </div>
+      <div class="a-body">
+        <div class="row">
+          <span class="lbl">서울에서 폴더 선택</span>
+          <div class="input">\\office-nas\work\S\Project\Sample</div>
+          <span class="btn">찾아보기</span>
+          <span class="btn ghost">↑ 상위 폴더</span>
+          <span class="btn ghost">⟳ 새로고침</span>
+        </div>
+        <div class="crumb">양쪽 작업 경로 <s>·</s> <a href="#a">S:</a><s>›</s><a href="#a">Project</a><s>›</s><a class="here" href="#a">Sample</a></div>
+        <div class="a-panes">
+          <div class="card">
+            <div class="ch"><h3>광주 원본</h3><small>목록 조회 2026-12-01 11:04:42</small><span class="hint"><b>▶</b> 그 자리에서 펼치기 · <b>더블클릭</b> 폴더로 들어가기</span></div>
+            <table><thead><tr><th>파일명</th><th>마지막 수정일</th><th style="text-align:right">크기</th><th>비교</th></tr></thead><tbody id="a-src"></tbody></table>
+            <div class="filters"><span class="tg on"><i></i>같은 파일 숨기기</span><span class="tg"><i></i>대상에 없는 항목만</span><span class="sp"></span><span class="btn ghost" style="padding:4px 10px">보이는 항목 전체 선택</span></div>
+          </div>
+          <div class="a-mid">→</div>
+          <div class="card">
+            <div class="ch"><h3 class="t">서울 대상</h3><small>목록 조회 2026-12-01 11:04:42</small></div>
+            <table><thead><tr><th>파일명</th><th>마지막 수정일</th><th style="text-align:right">크기</th></tr></thead><tbody id="a-dst"></tbody></table>
+          </div>
+        </div>
+        <div class="a-foot">
+          <div><span class="lbl">폴더·다중 선택 전송 규칙</span><br><span class="sel-btn">원본 수정일이 더 최신일 때</span></div>
+          <div><div class="row" style="justify-content:space-between;margin-bottom:6px"><span style="color:var(--sub)">복사 중… <b style="color:#fff">Sample_storyboard.pdf</b></span><span style="font-variant-numeric:tabular-nums">62%</span></div><div class="bar"><i style="width:62%"></i></div></div>
+          <div class="row"><span class="btn ghost">마지막 선택 재시도</span><span class="btn pri">선택 3개 전송</span></div>
+        </div>
+        <div class="res">
+          <div class="card">
+            <div class="ch"><h3 class="t">전송 결과</h3><small>마지막 전송 11:03:44 · 광주 → 서울 · 원본 수정일이 더 최신일 때</small></div>
+            <div class="tally" id="a-tally" role="tablist" aria-label="전송 결과 필터"></div>
+            <table class="rt" id="a-rt"><colgroup><col style="width:72px"><col style="width:42%"><col></colgroup><thead><tr><th>결과<span class="rz" data-c="0" title="드래그해 열 너비 조절"></span></th><th>항목<span class="rz" data-c="1" title="드래그해 열 너비 조절"></span></th><th>사유</th></tr></thead><tbody id="a-res"></tbody></table>
+            <div class="detail" id="a-detail">줄을 누르면 전체 경로와 사유가 여기에 나옵니다. 열 경계를 끌어 너비를 바꿀 수 있습니다.</div>
+          </div>
+          <div class="card">
+            <div class="ch"><h3 class="t">전송 로그</h3><small>local_test\transfer.log</small><span id="a-logf" class="hint" style="margin-left:6px"></span><span class="sp"></span><span class="btn ghost" style="padding:3px 10px">로그 파일 열기</span></div>
+            <div class="log" id="a-log"></div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+
+    <div class="dlgrow">
+      <div class="dlg">
+        <h3>같은 이름의 파일이 있습니다</h3>
+        <div class="nm">캐릭터_시트_v3.psd</div>
+        <div class="cmp">
+          <span></span><span class="h">광주 원본</span><span class="h">서울 대상</span>
+          <span class="h">수정일</span><span class="r">2026-11-30 18:50:26</span><span>2026-11-28 09:12:03</span>
+          <span class="h">크기</span><span>48,213,504 B</span><span>47,980,112 B</span>
+        </div>
+        <div class="row" style="justify-content:flex-end"><span class="btn ghost">취소</span><span class="btn">건너뛰기</span><span class="btn pri">덮어쓰기</span></div>
+      </div>
+      <p>덮어쓰기 확인 대화상자도 같은 카드 언어로 맞춥니다. 더 최신인 쪽 값을 빨강으로 표시해 바로 판단할 수 있게 하고, 단추 순서와 이름(덮어쓰기 · 건너뛰기 · 취소)은 지금 그대로 둡니다. 일괄 전송 확인창도 같은 틀에 '신규 4개 / 덮어쓰기 2개 / 건너뜀 1개'를 칩으로 보여줍니다.</p>
+    </div>
+  </section>
+
+  <!-- B -->
+  <section data-p="b" hidden>
+    <p class="cap"><strong>B. 사이드바 + 비교표</strong> · 설정을 왼쪽에 모으고, 광주·서울을 한 표에 나란히 놓아 줄마다 비교합니다. 비교는 가장 빠르지만 지금 두 목록 구조를 하나로 합쳐야 해서 코드 변경이 큽니다.</p>
+    <div class="scroll"><div class="win">
+      <div class="chrome"><span>FileTransfer</span><i>—</i><i>☐</i><i>✕</i></div>
+      <div class="b-win">
+        <div class="side">
+          <div class="brand"><svg width="44" height="44" viewBox="0 0 44 44" aria-label="로고 자리(임시)"><ellipse cx="22" cy="22" rx="19" ry="20" fill="none" stroke="#e3131b" stroke-width="1.6" transform="rotate(-18 22 22)"/><text x="22" y="20" text-anchor="middle" font-family="Poppins" font-weight="700" font-style="italic" font-size="9" fill="#e3131b">DREAM</text><text x="22" y="29" text-anchor="middle" font-family="Poppins" font-weight="700" font-style="italic" font-size="8" fill="#e3131b">FACTORY</text></svg><b>FileTransfer</b></div>
+          <div><h4>내 사무실</h4><span class="seg"><span class="on">서울</span><span>광주</span></span></div>
+          <div><h4>전송 방향</h4><div class="radio"><span class="on">광주 → 서울</span><span>서울 → 광주</span></div></div>
+          <div><h4>폴더·다중 선택 전송 규칙</h4><div class="radio"><span>신규 파일만</span><span>전체 덮어쓰기</span><span class="on">원본 수정일이 더 최신일 때</span><span>수정일 우선 · 같으면 크기</span></div></div>
+          <div><h4>목록 보기</h4><div style="display:grid;gap:8px;color:var(--sub)"><span class="tg on"><i></i>같은 파일 숨기기</span><span class="tg"><i></i>대상에 없는 항목만</span></div></div>
+        </div>
+        <div class="b-main">
+          <div class="row"><div class="input">\\office-nas\work\S\Project\Sample</div><span class="btn">찾아보기</span><span class="btn ghost">↑</span><span class="btn ghost">⟳</span></div>
+          <div class="crumb">양쪽 작업 경로 <s>·</s> <b>S:\Project\Sample</b> <s>·</s> 조회 11:04:42</div>
+          <div class="card" style="padding:6px 10px">
+            <table><thead><tr><th>파일명</th><th class="g">광주 수정일</th><th class="g" style="text-align:right">광주 크기</th><th>서울 수정일</th><th style="text-align:right">서울 크기</th><th>상태</th></tr></thead><tbody id="b-rows"></tbody></table>
+          </div>
+          <div class="row"><div style="flex:1"><div class="bar"><i style="width:62%"></i></div></div><span style="font-variant-numeric:tabular-nums">62%</span><span class="btn ghost">재시도</span><span class="btn pri">선택 3개 전송</span></div>
+          <div class="card log" id="b-log"></div>
+        </div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- C -->
+  <section data-p="c" hidden>
+    <p class="cap"><strong>C. 단계형 카드</strong> · 홈페이지의 DREAM / CONTENTS / VALUE 카드처럼 '폴더 → 항목 → 전송' 세 장을 위에 두는 안. 처음 쓰는 사람에게 친절하지만, 매일 쓰는 사람에게는 화면이 한 단계 더 깁니다.</p>
+    <div class="scroll"><div class="win">
+      <div class="chrome"><span>FileTransfer</span><i>—</i><i>☐</i><i>✕</i></div>
+      <div class="hdr"><div class="brand"><svg width="44" height="44" viewBox="0 0 44 44" aria-label="로고 자리(임시)"><ellipse cx="22" cy="22" rx="19" ry="20" fill="none" stroke="#e3131b" stroke-width="1.6" transform="rotate(-18 22 22)"/><text x="22" y="20" text-anchor="middle" font-family="Poppins" font-weight="700" font-style="italic" font-size="9" fill="#e3131b">DREAM</text><text x="22" y="29" text-anchor="middle" font-family="Poppins" font-weight="700" font-style="italic" font-size="8" fill="#e3131b">FACTORY</text></svg><b>FileTransfer</b></div><div class="sp"></div><span class="lbl">내 사무실</span><span class="seg"><span class="on">서울</span><span>광주</span></span></div>
+      <div class="c-body">
+        <div class="steps">
+          <div class="step"><span class="no">1</span><h3>FOLDER</h3><p>양쪽 작업 경로</p><div class="big" style="font-size:20px">S:\Project\Sample</div><p style="margin-top:6px">광주 → 서울 <span class="swap">⇄</span></p></div>
+          <div class="step cur"><span class="no">2</span><h3>SELECT</h3><p>원본에서 고른 항목</p><div class="big">3개 <span style="font-size:15px;color:var(--sub);font-weight:500">· 52.4 MB</span></div><p>신규 2 · 덮어쓰기 1</p></div>
+          <div class="step"><span class="no">3</span><h3>TRANSFER</h3><p>원본 수정일이 더 최신일 때</p><div class="bar" style="margin-top:22px"><i style="width:0"></i></div><p style="margin-top:8px">대기 중</p></div>
+        </div>
+        <div class="card">
+          <div class="ch"><h3>광주 원본</h3><small>서울과 비교 · 조회 11:04:42</small><span class="sp"></span><span class="tg on" style="color:var(--sub);font-size:12.5px"><i></i>같은 파일 숨기기</span></div>
+          <table><thead><tr><th>파일명</th><th>마지막 수정일</th><th style="text-align:right">크기</th><th>서울과 비교</th></tr></thead><tbody id="c-src"></tbody></table>
+        </div>
+        <div class="row" style="justify-content:flex-end"><span class="btn ghost">이전</span><span class="btn pri">다음: 전송 확인</span></div>
+      </div>
+    </div></div>
+  </section>
+
+  <div class="notes">
+    <div class="note">
+      <h2>A안에서 바뀌는 점</h2>
+      <ul>
+        <li>검정 바탕 + 회색 카드 + 빨강 강조 하나 (홈페이지 톤)</li>
+        <li>좌상단 로고와 'FileTransfer' 제목, 사무실·방향은 헤더 오른쪽으로</li>
+        <li>사무실 선택은 라디오 → 토글, 방향은 콤보 → ⇄ 버튼</li>
+        <li>비교 칸은 테두리 없이 글자색만 (서울 없음=빨강, 최신=흰색, 다른 쪽 최신=주황, 같음=흐림)</li>
+        <li>선택 줄은 체크상자 + 옅은 배경만, 세로선 없음</li>
+        <li>폴더는 ▶/▼로 그 자리에서 펼침, 하위 항목은 들여쓰기 + 연결선, 폴더는 노란 아이콘·굵은 글자·항목 수</li>
+        <li>들어가기도 유지: 폴더 더블클릭(또는 마우스를 올리면 나오는 '들어가기 ›')으로 그 폴더가 새 기준이 되고, 위 경로가 S: › Project › Sample › 배경으로 바뀜. 들어간 뒤에도 그 안의 하위 폴더는 다시 ▶로 펼침</li>
+        <li>작업 경로는 S: › Project › Sample 처럼 눌러서 올라가는 경로 표시</li>
+        <li>체크박스 필터 → 토글, 원본 패널 바로 아래로 이동</li>
+        <li>전송 규칙·진행률·재시도·전송을 아래 한 줄로 모음, 전송 단추에 선택 개수 표시</li>
+        <li>아래 왼쪽 <b>전송 결과</b>: 마지막 전송의 개수 요약 + 항목별 결과·사유. 숫자(성공·건너뜀·실패)를 누르면 그 결과만 보이고, 다시 누르거나 '전체'를 누르면 해제. 0개인 항목은 흐리게 비활성</li>
+        <li>아래 오른쪽 <b>전송 로그</b>: transfer.log 내용을 시간순으로, 로그 파일 열기 단추</li>
+      </ul>
+    </div>
+    <div class="note">
+      <h2>그대로인 것</h2>
+      <ul>
+        <li>기능, 단추 이름, 전송 규칙 4가지, 확인·덮어쓰기 흐름</li>
+        <li>Ctrl·Shift 다중 선택, 폴더 더블클릭으로 들어가기</li>
+        <li>전송 중 모든 조작 잠금, 창 닫기 막기</li>
+      </ul>
+      <h2 style="margin-top:18px">구현 메모</h2>
+      <ul>
+        <li>tkinter 그대로 가면 ttk <code>clam</code> 테마 + 스타일로 색·글꼴은 맞출 수 있지만 둥근 카드와 토글은 어렵습니다 <small>(각진 카드로 타협)</small></li>
+        <li>둥근 모서리까지 원하면 <b>customtkinter</b>로 바꾸는 게 가장 작은 변경 <small>(목록은 ttk.Treeview에 다크 스타일 유지)</small></li>
+        <li>폴더 트리는 기능 변경이 따릅니다. 지금은 더블클릭으로 폴더에 '들어가는' 방식이라, 펼칠 때 그 하위 폴더를 양쪽에서 조회하고 비교하는 처리를 추가해야 합니다 <small>(ttk.Treeview가 트리 표시는 기본 지원)</small></li>
+        <li>지금 '전송 결과' 칸은 결과와 로그가 한 글상자에 섞여 있어서, 마지막 전송 결과를 따로 보관하는 처리가 필요합니다</li>
+        <li>로고는 PNG(투명 배경, 64px 이상) 원본을 받아 넣습니다</li>
+      </ul>
+    </div>
+  </div>
+</div></div>
+
+<script>
+{
+  const src=[
+    ["d","캐릭터_시트",null,"폴더","same","양쪽에 폴더 있음",0],
+    ["f","캐릭터_시트_v3.psd","2026-11-30 18:50","48.2 MB","up","광주 최신 · 크기 다름",1],
+    ["f","Sample_storyboard.pdf","2026-11-30 17:22","3.9 MB","new","서울 없음",1],
+    ["f","컷_031.clip","2026-11-30 16:05","312 KB","new","서울 없음",1],
+    ["f","BGM_main.wav","2026-11-29 10:40","22.0 MB","warn","서울 최신 · 크기 같음",0],
+    ["f","대본_Sample_최종.docx","2026-11-27 14:11","88 KB","same","수정 시각 같음 · 크기 같음",0]
+  ];
+  const dst=[["d","캐릭터_시트","2026-11-30 18:50","폴더"],["f","캐릭터_시트_v3.psd","2026-11-28 09:12","47.9 MB"],["f","BGM_main.wav","2026-11-30 08:02","22.0 MB"],["f","대본_Sample_최종.docx","2026-11-27 14:11","88 KB"],["f","참고_레퍼런스.zip","2026-11-20 12:00","130 MB"]];
+  const nm=(t,n)=>(t==="d"?'<span class="fd">▸</span>':'')+n;
+  const $=id=>document.getElementById(id);
+  const FOLD='<svg class="ico" width="16" height="14" viewBox="0 0 16 14"><path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h3.6l1.6 1.8h5.8A1.5 1.5 0 0 1 15 4.3v7.2a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 1 11.5z" fill="#e9c46a"/></svg>';
+  const FILE='<svg class="ico" width="16" height="14" viewBox="0 0 16 14"><path d="M4 .5h5.5L13 4v9.5H4z" fill="none" stroke="#8a8a8a"/><path d="M9.5 .5V4H13" fill="none" stroke="#8a8a8a"/></svg>';
+  /* [깊이, 종류, 이름, 수정일, 크기, 비교등급, 비교글, 선택, 펼침] */
+  const at=[
+    [0,"d","배경","2026-11-29 15:30","12개 항목","same","양쪽에 폴더 있음",0,0],
+    [0,"d","캐릭터_시트","2026-11-30 18:50","3개 항목","up","하위에 바뀐 파일 2개",0,1],
+    [1,"d","소품","2026-11-26 11:20","5개 항목","same","양쪽에 폴더 있음",0,0],
+    [1,"f","캐릭터_시트_v3.psd","2026-11-30 18:50","48.2 MB","up","광주 최신 · 크기 다름",1],
+    [1,"f","표정_시트.psd","2026-11-30 18:41","21.7 MB","new","서울 없음",1],
+    [0,"f","Sample_storyboard.pdf","2026-11-30 17:22","3.9 MB","new","서울 없음",1],
+    [0,"f","컷_031.clip","2026-11-30 16:05","312 KB","new","서울 없음",0],
+    [0,"f","BGM_main.wav","2026-11-29 10:40","22.0 MB","warn","서울 최신 · 크기 같음",0]
+  ];
+  const ad=[
+    [0,"d","배경","2026-11-29 15:30","12개 항목",0,0],
+    [0,"d","캐릭터_시트","2026-11-28 09:12","2개 항목",0,1],
+    [1,"d","소품","2026-11-26 11:20","5개 항목",0,0],
+    [1,"f","캐릭터_시트_v3.psd","2026-11-28 09:12","47.9 MB"],
+    [0,"f","BGM_main.wav","2026-11-30 08:02","22.0 MB"],
+    [0,"f","대본_Sample_최종.docx","2026-11-27 14:11","88 KB"],
+    [0,"f","참고_레퍼런스.zip","2026-11-20 12:00","130 MB"]
+  ];
+  const tn=(r,i,ck)=>{const d=r[1]==="d";return `${ck?'<span class="ck"></span>':''}<span class="ind" style="width:${r[0]*18}px"></span><span class="tw">${d?(i?"▼":"▶"):""}</span>${d?FOLD:FILE}<span class="${d?"fold":""}">${r[2]}</span>`};
+  $("a-src").innerHTML=at.map(r=>`<tr class="${r[7]?"sel ":""}${r[0]?"kid ":""}${r[2]==="배경"?"hov":""}"><td>${tn(r,r[8],1)}${r[2]==="배경"?'<span class="enter">들어가기 ›</span>':""}</td><td class="d">${r[3]}</td><td class="n ${r[1]==="d"?"cnt":""}">${r[4]}</td><td><span class="chip ${r[5]}">${r[6]}</span></td></tr>`).join("");
+  $("a-dst").innerHTML=ad.map(r=>`<tr class="${r[0]?"kid kid0":""}"><td style="padding-left:8px">${tn(r,r[6],0)}</td><td class="d">${r[3]}</td><td class="n ${r[1]==="d"?"cnt":""}">${r[4]}</td></tr>`).join("");
+  const res=[["s","성공","캐릭터_시트\\캐릭터_시트_v3.psd","덮어썼습니다. 크기·수정 시각 확인 완료"],["s","성공","캐릭터_시트\\표정_시트.psd","새로 복사했습니다."],["k","건너뜀","BGM_main.wav","전송 규칙에 해당하지 않습니다. 서울 쪽이 더 최신"],["f","실패","Sample_storyboard.pdf","복사 중 연결이 끊겼습니다. 마지막 선택 재시도로 다시 보낼 수 있습니다."]];
+  const kinds=[["","전체"],["s","성공"],["k","건너뜀"],["h","보류"],["f","실패"]];
+  const renderRes=f=>{
+    const cnt=k=>k?res.filter(r=>r[0]===k).length:res.length;
+    $("a-tally").innerHTML=kinds.map(([k,l])=>`<button role="tab" class="${k}" data-k="${k}" aria-selected="${k===f}" ${cnt(k)?"":"disabled"}>${cnt(k)}<small>${l}</small></button>`).join("");
+    const rows=res.filter(r=>!f||r[0]===f);
+    if(window._rl)window._rl(f);
+    $("a-res").innerHTML=rows.length?rows.map(r=>`<tr data-i="${res.indexOf(r)}"><td class="st ${r[0]}">${r[1]}</td><td title="${r[2]}">${r[2]}</td><td class="why" title="${r[3]}">${r[3]}</td></tr>`).join(""):`<tr><td colspan="3" class="empty">해당하는 항목이 없습니다.</td></tr>`;
+  };
+  $("a-tally").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;const k=b.dataset.k;renderRes(b.getAttribute("aria-selected")==="true"?"":k)});
+  renderRes("");
+  $("a-res").addEventListener("click",e=>{const tr=e.target.closest("tr[data-i]");if(!tr)return;[...$("a-res").children].forEach(x=>x.classList.toggle("pick",x===tr));const r=res[+tr.dataset.i];$("a-detail").innerHTML=`<b class="st ${r[0]}">${r[1]}</b>  <b>${r[2]}</b><br>${r[3]}`});
+  const cols=$("a-rt").querySelectorAll("col");
+  $("a-rt").querySelectorAll(".rz").forEach(h=>h.addEventListener("pointerdown",e=>{e.preventDefault();const c=cols[+h.dataset.c],th=h.parentElement,x0=e.clientX,w0=th.getBoundingClientRect().width;h.classList.add("on");h.setPointerCapture(e.pointerId);const mv=ev=>{c.style.width=Math.max(56,w0+ev.clientX-x0)+"px"};const up=()=>{h.classList.remove("on");h.removeEventListener("pointermove",mv);h.removeEventListener("pointerup",up)};h.addEventListener("pointermove",mv);h.addEventListener("pointerup",up)}));
+  const dmap=Object.fromEntries(dst.map(r=>[r[1],r]));
+  $("b-rows").innerHTML=src.map(r=>{const d=dmap[r[1]];return `<tr class="${r[6]?"sel":""}"><td><span class="ck"></span>${nm(r[0],r[1])}</td><td class="d">${r[2]||"2026-11-30 18:50"}</td><td class="n">${r[3]}</td><td class="d">${d?d[2]:"—"}</td><td class="n">${d?d[3]:"—"}</td><td><span class="chip ${r[4]}">${r[5]}</span></td></tr>`}).join("");
+  $("c-src").innerHTML=src.filter(r=>r[4]!=="same").map(r=>`<tr class="${r[6]?"sel":""}"><td><span class="ck"></span>${nm(r[0],r[1])}</td><td class="d">${r[2]}</td><td class="n">${r[3]}</td><td><span class="chip ${r[4]}">${r[5]}</span></td></tr>`).join("");
+  const log=`11:02:10  총 4개 · <b class="s">3개 성공</b> · <b class="k">1개 건너뜀</b><br>11:02:10  <b class="k">[건너뜀]</b> 대본_Sample_최종.docx  전송 규칙에 해당하지 않습니다. 원본 수정일이 더 최신일 때<br>11:03:44  <b class="f">[실패]</b> 참고_레퍼런스.zip  복사 중 연결이 끊겼습니다. 마지막 선택 재시도로 다시 보낼 수 있습니다.`;
+  $("b-log").innerHTML=log;
+  const logs=[
+    ["10:58:02","","목록 조회 · S:\\Project\\Sample · 광주 8개 / 서울 7개"],
+    ["11:02:10","s","[성공] 캐릭터_시트\\캐릭터_시트_v3.psd  48,213,504 B"],
+    ["11:02:31","s","[성공] 캐릭터_시트\\표정_시트.psd  22,754,118 B"],
+    ["11:02:31","k","[건너뜀] BGM_main.wav  전송 규칙에 해당하지 않습니다."],
+    ["11:03:44","f","[실패] Sample_storyboard.pdf  [WinError 64] 지정된 네트워크 이름을 더 이상 사용할 수 없습니다."],
+    ["11:03:44","","일괄 전송 종료 · 총 4개 · 2개 성공 · 1개 건너뜀 · 1개 실패"],
+    ["11:04:42","","목록 조회 · S:\\Project\\Sample"]
+  ];
+  const kname={s:"성공",k:"건너뜀",h:"보류",f:"실패"};
+  const renderLog=f=>{
+    const rows=logs.filter(l=>!f||l[1]===f);
+    $("a-log").innerHTML=rows.length?rows.map(l=>`<span style="color:var(--mute)">${l[0]}</span>  ${l[1]?`<b class="${l[1]}">${l[2].split("]")[0]}]</b>${l[2].slice(l[2].indexOf("]")+1)}`:l[2]}`).join("<br>"):'<span style="color:var(--mute)">해당하는 기록이 없습니다.</span>';
+    $("a-logf").innerHTML=f?`${kname[f]}만 보는 중 · <a href="#a" id="a-logall" style="color:#fff">전체 보기</a>`:"";
+    const all=$("a-logall");if(all)all.onclick=e=>{e.preventDefault();renderRes("")};
+  };
+  window._rl=renderLog;renderLog("");
+  const tabs=[...document.querySelectorAll(".tab")];
+  const show=v=>{tabs.forEach(t=>t.setAttribute("aria-selected",t.dataset.v===v));document.querySelectorAll("[data-p]").forEach(p=>p.hidden=p.dataset.p!==v)};
+  tabs.forEach(t=>t.onclick=()=>{show(t.dataset.v);try{history.replaceState(null,"","#"+t.dataset.v)}catch(e){}});
+  const h=location.hash.slice(1);if(["now","a","b","c"].includes(h))show(h);
+}
+</script>

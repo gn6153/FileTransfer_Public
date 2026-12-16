@@ -1,0 +1,1 @@
+"""FileTransfer desktop application."""
