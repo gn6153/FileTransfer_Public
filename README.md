@@ -89,101 +89,12 @@ flowchart LR
 
 ## 공개 및 사용 범위
 
-이 저장소는 비공개 원본입니다. 공개용은 익명화한 문서와 소스만 담은 별도 저장소(FileTransfer_Public)로 관리하며, 원본의 파일과 이력을 그대로 옮기지 않습니다. 프로그램은 사내 업무 지원을 목적으로 개발되었으며 실행 파일 및 배포 패키지는 외부에 제공하지 않습니다. 문서의 내부 접속 정보는 익명화합니다.
+본 저장소는 프로젝트의 기획, 설계 및 개발 과정을 소개하기 위한 포트폴리오 목적으로 공개되었습니다.
+
+프로그램은 사내 업무 지원을 목적으로 개발되었으며, 실행 파일 및 사내용 배포 패키지는 외부에 제공하지 않습니다. 문서의 회사명, 지역명, 내부 접속 정보는 익명화합니다.
 
 ## 라이선스
 
-외부 라이브러리에는 각 구성 요소의 라이선스가 적용됩니다. 관련 정보는 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)를 참고해 주세요. 자체 소스코드에 대한 별도의 오픈소스 라이선스는 지정하지 않았습니다.
+본 프로젝트의 외부 라이브러리에는 각 구성 요소의 라이선스가 적용됩니다. 파이썬 표준 라이브러리와 PyInstaller 런타임 외에 서드파티 패키지는 사용하지 않습니다.
 
-## 기술 스택
-
-| 구분 | 기술 |
-|---|---|
-| 언어/UI | Python 3.14, Tkinter/ttk |
-| 통신 | 명시적 FTPS, ftplib.FTP_TLS, ssl |
-| 보호 | 인증서 검증, HMAC-SHA-256, SHA-256, DPAPI |
-| 저장 | SQLite, 로컬 로그 |
-| 배포 | PyInstaller, Windows 64비트 EXE |
-| 테스트 | unittest, 더미 폴더, 모의 FTPS |
-
-## 실행 방법
-
-- 사용자: 승인된 동일 버전의 배포 ZIP을 각 PC에 풀고 `FileTransfer.exe` 실행. Python 설치 불필요. 내부 연결 정보는 별도 전달받습니다.
-- 개발: `FileTransfer.bat` 실행. 로컬 시험은 `FileTransfer.bat --local "C:\\Test\\OfficeA" "C:\\Test\\OfficeB"`처럼 실제 생성한 더미 폴더를 지정합니다.
-- 자동 테스트: `python -m unittest discover -s tests`
-- 빌드: `python tools/build_windows.py` (개발 가이드의 준비 절차 참조).
-
-## 업무 적용 및 검증 상태
-
-제한적 실제 업무 사용에서 상대 PC를 원격으로 조작하며 파일을 확인·다운로드하는 절차를 줄일 수 있음을 사용자 경험으로 확인했습니다. 정량적인 시간 절감률, 순수 전송 성능, NAS 부하 및 다중 사용자 안정성은 아직 측정하지 않았습니다. 기존 문서에는 로컬·모의 FTPS 검증 기록이 있으나 이번 문서 정비에서 재실행하지 않았습니다.
-
-향후 개선 범위는 폴더 전체 조회와 선택적 갱신, 전송 대기열, 추가 성능 최적화입니다. 설치 확대 전 다중 사용자 및 공용 NAS 부하를 검증합니다. Windows 자동 실행은 부하 검증 이후 재검토합니다.
-
-## 문서
-
-| 문서 | 내용 |
-|---|---|
-| [PROJECT_PLAN](docs/PROJECT_PLAN.md) | 목적, 범위, 운영 원칙 |
-| [REQUIREMENTS](docs/REQUIREMENTS.md) | 요구사항, 우선순위, 수용 기준, 미확정 사항 |
-| [ARCHITECTURE](docs/ARCHITECTURE.md) | 시스템 및 전송 구조 |
-| [SECURITY](docs/SECURITY.md) | 보호 정책과 잔여 위험 |
-| [UI_SPEC](docs/ui/UI_SPEC.md) | 화면 및 동작 명세 |
-| [TEST_GUIDE](docs/TEST_GUIDE.md) | 시험 절차와 검증 계획 |
-| [DEVELOPMENT](docs/DEVELOPMENT.md) | 개발·빌드·배포 기준 |
-| [USER_GUIDE](docs/USER_GUIDE.md) | 설치 및 사용 방법 |
-| [CHANGELOG](docs/CHANGELOG.md) | 변경 이력 및 기록 규칙 |
-| [AGENTS](AGENTS.md) | AI 개발 협업 규칙 |
-
-## 저장소 구분과 라이선스
-
-이 저장소는 **비공개 원본**입니다. 공개용은 익명화한 문서와 소스만 담은 별도 저장소(`FileTransfer_Public`)로 분리해 관리하며, 이 저장소의 내용을 공개 저장소로 일괄 복사하지 않습니다. 공개 저장소에는 공개 점검을 통과하고 사용자가 확인한 파일만 옮깁니다. 공개 저장소의 README는 포트폴리오 목적을 밝히는 아래 공통 문구를 사용합니다([docs/SECURITY.md](docs/SECURITY.md#9-공개-저장소-관리) 참고).
-
-- 프로젝트 자체에는 별도의 오픈소스 라이선스를 지정하지 않았습니다. GitHub 이용약관 및 적용 법률에 따른 권리 외에 소스 코드의 이용·수정·재배포에 대한 별도의 권한을 부여하지 않습니다.
-- 외부 라이브러리 및 기타 제3자 구성 요소는 각 구성 요소의 라이선스를 따릅니다. 관련 정보는 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)를 참고해 주세요.
-- 실행 파일 및 실제 업무 데이터는 공개하지 않습니다. 실행 파일(EXE/ZIP)은 **동일 법인 내부 업무용**이며 외부 배포는 사용자 승인 없이 하지 않습니다.
-- 소스 공개 권한 및 업무상저작물의 권리 귀속은 내부 검토 사항으로 유지하며, 저작권 귀속이나 공개 승인이 확인되지 않은 내용을 임의로 확정하지 않습니다.
-- 공유 키, 서버 주소·포트, 계정, 인증서 개인 키는 저장소와 배포 ZIP에 넣지 않습니다. 키 관리 기준은 [docs/SECURITY.md](docs/SECURITY.md#6-키와-배포-관리)를 따릅니다.
-- 문서의 회사명, 지역명, 내부 접속 정보는 익명화합니다. 화면 캡처도 익명화 확인 후 추가합니다. 커밋·푸시 전 점검과 훅 활성화는 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#라이선스-고지와-공개-전-점검)에 있습니다.
-
-## 기술 스택
-
-| 구분 | 기술 |
-|---|---|
-| 언어/UI | Python 3.14, Tkinter/ttk |
-| 통신 | 명시적 FTPS, ftplib.FTP_TLS, ssl |
-| 보호 | 인증서 검증, HMAC-SHA-256, SHA-256, DPAPI |
-| 저장 | SQLite, 로컬 로그 |
-| 배포 | PyInstaller, Windows 64비트 EXE |
-| 테스트 | unittest, 더미 폴더, 모의 FTPS |
-
-## 실행 방법
-
-- 사용자: 승인된 동일 버전의 배포 ZIP을 각 PC에 풀고 `FileTransfer.exe` 실행. Python 설치 불필요. 내부 연결 정보는 별도 전달받습니다.
-- 개발: `FileTransfer.bat` 실행. 로컬 시험은 `FileTransfer.bat --local "C:\\Test\\OfficeA" "C:\\Test\\OfficeB"`처럼 실제 생성한 더미 폴더를 지정합니다.
-- 자동 테스트: `python -m unittest discover -s tests`
-- 빌드: `python tools/build_windows.py` (개발 가이드의 준비 절차 참조).
-
-## 업무 적용 및 검증 상태
-
-제한적 실제 업무 사용에서 상대 PC를 원격으로 조작하며 파일을 확인·다운로드하는 절차를 줄일 수 있음을 사용자 경험으로 확인했습니다. 정량적인 시간 절감률, 순수 전송 성능, NAS 부하 및 다중 사용자 안정성은 아직 측정하지 않았습니다. 기존 문서에는 로컬·모의 FTPS 검증 기록이 있으나 이번 문서 정비에서 재실행하지 않았습니다.
-
-향후 개선 범위는 폴더 전체 조회와 선택적 갱신, 전송 대기열, 추가 성능 최적화입니다. 설치 확대 전 다중 사용자 및 공용 NAS 부하를 검증합니다. Windows 자동 실행은 부하 검증 이후 재검토합니다.
-
-## 문서
-
-| 문서 | 내용 |
-|---|---|
-| [PROJECT_PLAN](docs/PROJECT_PLAN.md) | 목적, 범위, 운영 원칙 |
-| [REQUIREMENTS](docs/REQUIREMENTS.md) | 요구사항, 우선순위, 수용 기준, 미확정 사항 |
-| [ARCHITECTURE](docs/ARCHITECTURE.md) | 시스템 및 전송 구조 |
-| [SECURITY](docs/SECURITY.md) | 보호 정책과 잔여 위험 |
-| [UI_SPEC](docs/ui/UI_SPEC.md) | 화면 및 동작 명세 |
-| [TEST_GUIDE](docs/TEST_GUIDE.md) | 시험 절차와 검증 계획 |
-| [DEVELOPMENT](docs/DEVELOPMENT.md) | 개발·빌드·배포 기준 |
-| [USER_GUIDE](docs/USER_GUIDE.md) | 설치 및 사용 방법 |
-| [CHANGELOG](docs/CHANGELOG.md) | 변경 이력 및 기록 규칙 |
-| [AGENTS](AGENTS.md) | AI 개발 협업 규칙 |
-
-## 공개 범위
-
-문서의 회사명, 지역명, 내부 접속 정보는 익명화합니다. 저장소 전체 및 Git 이력의 민감 정보 점검은 공개 전에 별도로 수행해야 합니다. 화면 캡처도 익명화 확인 후 추가합니다.
+자체 소스코드에 대한 별도의 오픈소스 라이선스는 지정하지 않았습니다.
