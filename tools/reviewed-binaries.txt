@@ -1,0 +1,4 @@
+# Binary files a person has reviewed and approved for the public repository.
+# Format: <SHA-256>  <path>. The check matches the hash, so changed content is blocked again.
+# Add a line only after looking at the file and its metadata for company or personal information.
+# (No entries yet: the tracked images have not been reviewed one by one. See THIRD_PARTY_NOTICES.txt section 3.)

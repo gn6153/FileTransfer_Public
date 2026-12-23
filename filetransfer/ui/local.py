@@ -1036,19 +1036,13 @@ class TransferApp:
             pane.tree.bind("<Control-a>", lambda event, site=office: self.select_visible_shortcut(site))
             pane.tree.bind("<Control-A>", lambda event, site=office: self.select_visible_shortcut(site))
 
-        self.hide_same = tk.BooleanVar()
-        self.only_missing = tk.BooleanVar()
-        self.hide_same_button = ttk.Checkbutton(
-            self.filters, text="양쪽에서 같은 파일 숨기기", variable=self.hide_same,
+        self.only_diff = tk.BooleanVar()
+        self.only_diff_button = ttk.Checkbutton(
+            self.filters, text="가져올 항목만 보기", variable=self.only_diff,
             command=self.toggle_filter, style="App.TCheckbutton",
         )
-        self.hide_same_button.pack(side="left")
-        Tooltip(self.hide_same_button, "크기가 같고 수정 시각도 같거나 내 쪽이 더 최신인 파일을 숨기기")
-        self.only_missing_button = ttk.Checkbutton(
-            self.filters, text="서울에 없는 파일·폴더만 보기", variable=self.only_missing, command=self.toggle_filter,
-            style="App.TCheckbutton",
-        )
-        self.only_missing_button.pack(side="left", padx=(theme.space_4, 0))
+        self.only_diff_button.pack(side="left")
+        Tooltip(self.only_diff_button, "받는 쪽에 없거나 다른 항목만 보여 주고, 같은 파일과 받는 쪽 날짜만 최신인 파일은 숨깁니다")
         self.select_visible_button = ttk.Button(
             self.toolbar, text="⛶ 보이는 항목 전체 선택", style="Ghost.TButton", command=self.select_visible,
         )
@@ -1268,7 +1262,7 @@ class TransferApp:
         widgets = [
             *self.site_buttons, self.flip_button, *self.way_buttons, self.path_entry, self.browse_button,
             self.up_button, self.refresh_button, self.panes[self.source_site].tree,
-            self.hide_same_button, self.only_missing_button, self.select_visible_button,
+            self.only_diff_button, self.select_visible_button,
             self.panes[self.target_site].tree, self.policy, self.failed_button,
             self.transfer_button, *(item[0] for item in self.feedback.filter_buttons.values()),
             self.feedback.tree, self.feedback.details, self.feedback.open_button,
@@ -1507,8 +1501,8 @@ class TransferApp:
         source_key, local_key = theme.offices[source_site][0], theme.offices[local_site][0]
         self.source_label.configure(style=office_style(source_site))
         self.target_label.configure(style=office_style(target_site))
-        self.only_missing_button.configure(text=f"{target_site}에 없는 파일·폴더만 보기")
         self.sending = self.hub is not None and source_site == local_site
+        self.only_diff_button.configure(text="보낼 항목만 보기" if self.sending else "가져올 항목만 보기")
         for office, pane in self.panes.items():
             is_source = office == source_site
             pane.set_role(office, is_source, self.sending)
@@ -1950,8 +1944,7 @@ class TransferApp:
     def render_lists(self, source_site, selected):
         lookup = {office: {os.path.normcase(name): state for name, state in entries.items()}
                   for office, entries in self.panel_files.items()}
-        hide_same = self.hide_same.get()
-        only_missing = self.only_missing.get()
+        only_diff = self.only_diff.get()
         open_keys = {key.casefold() for key in self.open_paths}
         shared = set()   # 원본 쪽에서 "같아서" 숨긴 이름. 받는 쪽 목록에서도 숨긴다.
         for office, pane in sorted(self.panes.items(), key=lambda item: item[0] != source_site):  # 원본을 먼저
@@ -1964,7 +1957,7 @@ class TransferApp:
             folder_counts = {key: len(children[key]) for key in loaded}
             hidden = set()
             if is_source:
-                keep = self.folders_with_matches(source_site, hide_same, only_missing)
+                keep = self.folders_with_matches(source_site, only_diff)
                 for name, state in entries.items():
                     target = self.target_states[name]
                     if state.directory:
@@ -1973,18 +1966,17 @@ class TransferApp:
                         if (keep is not None and target is not None and name not in keep
                                 and name.split("/")[0] not in self.deep.get("unknown", ())):
                             hidden.add(name)
-                    elif (only_missing and target is not None) or (hide_same and nothing_to_receive(state, target)):
+                    elif only_diff and nothing_to_receive(state, target):
                         hidden.add(name)
                 # 숨긴 폴더의 아래 줄은 함께 숨긴다. 펼쳐 둔 뒤 상대 파일이 바뀌면 하위 확인 결과와 어긋날 수 있다.
                 for name in sorted(entries, key=lambda key: key.count("/")):
                     if parent_key(name) in hidden:
                         hidden.add(name)
-                if hide_same:
-                    # "없는 것만 보기"까지 켜면 폴더가 숨는 이유가 "같음"만이 아니라서 파일만 짝을 맞춘다.
+                if only_diff:
                     shared = {os.path.normcase(name) for name in hidden
                               if nothing_to_receive(entries[name], self.target_states.get(name))
-                              or (entries[name].directory and not only_missing)}
-            elif hide_same:
+                              or entries[name].directory}
+            elif only_diff:
                 for name in sorted(entries, key=lambda key: key.count("/")):
                     if os.path.normcase(name) in shared or parent_key(name) in hidden:
                         hidden.add(name)
@@ -2023,10 +2015,10 @@ class TransferApp:
                         branch_errors={key for site, key in self.branch_errors if site == office},
                         source=is_source, waiting=self.peer_waiting, sort=self.sort)
 
-    def folders_with_matches(self, source_site, hide_same, only_missing):
+    def folders_with_matches(self, source_site, only_diff):
         """Folder keys that hold at least one item the active filters would show, or None when no filter is on
         or the content could not be checked (then every folder stays visible)."""
-        if not (hide_same or only_missing):
+        if not only_diff:
             return None
         if self.sending:
             return None  # 보내기에서는 폴더 안까지 대조하지 않고 폴더는 그대로 보여 준다
@@ -2060,8 +2052,8 @@ class TransferApp:
             if source.directory:
                 shown = target is None
             else:
-                # 파일 줄과 같은 규칙: 대상에 없으면 보이고, 같은 파일 숨기기만 켜졌다면 다른 파일도 보인다.
-                shown = target is None or (hide_same and not only_missing and not nothing_to_receive(source, target))
+                # 파일 줄과 같은 규칙: 대상에 없거나 받을 것이 있으면 보인다.
+                shown = target is None or not nothing_to_receive(source, target)
             if shown:
                 parts = relative.split("/")
                 keep.update("/".join(parts[:count]) for count in range(1, len(parts)))
@@ -3167,8 +3159,8 @@ class TransferApp:
             if self.close_after_job:
                 self.root.after(300, self.close)
         for control in (*self.mode_buttons, self.refresh_button, self.up_button, self.transfer_button,
-                        self.path_entry, self.browse_button, self.hide_same_button,
-                        self.only_missing_button, self.select_visible_button, self.flip_button, *self.site_buttons,
+                        self.path_entry, self.browse_button, self.only_diff_button,
+                        self.select_visible_button, self.flip_button, *self.site_buttons,
                         *self.way_buttons):
             control.configure(state="disabled" if busy else "normal")
         self.policy.configure(state="disabled" if busy else "readonly")

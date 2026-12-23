@@ -120,3 +120,9 @@ python -m unittest discover -s tests
 | Git 공개 안전성 | 저장소 전체 점검 필요 |
 
 변경 절차와 배포 체크리스트는 운영 기준 초안이며, 현재 구현 또는 시험 완료를 의미하지 않는다.
+
+## 라이선스 고지와 공개 전 점검
+배포 범위는 동일 법인 내부 업무용이다. 파이썬 표준 라이브러리만 쓰며 배포 EXE는 PyInstaller로 Python 런타임 등을 묶는다. 출처와 확인 상태는 [THIRD_PARTY_NOTICES.txt](../THIRD_PARTY_NOTICES.txt).
+
+- 빌드는 ZIP에 `THIRD_PARTY_NOTICES.txt`와 `licenses/`(`INVENTORY.txt`에 미확인 항목 표기)를 넣는다. 미확인 항목이 있어도 빌드를 막지 않는다. 키 파일은 ZIP에 넣지 않으며 빌드가 읽거나 옮기지 않는다.
+- `tools/check_public_files.py`가 내부 정보·비밀·미검토 바이너리를 점검한다. 비공개 원본은 이력에 검토하지 않은 이미지와 과거 테스트 임시 파일이 있어 훅을 활성화하지 않았다. 공개 저장소로 옮기는 파일만 점검한다.

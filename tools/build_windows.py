@@ -7,6 +7,9 @@ import subprocess
 import sys
 from zipfile import ZIP_DEFLATED, ZipFile
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from collect_licenses import collect as collect_licenses  # noqa: E402
+
 
 def build_environment(work):
     environment = os.environ.copy()
@@ -53,11 +56,17 @@ def main():
     executable_checksum = write_sha256(executable)
     manual = release / "설치안내.txt"
     shutil.copyfile(root / manual.name, manual)
+    # License notices and texts go into the ZIP next to the EXE. The key file is never part of the ZIP.
+    notices = release / "THIRD_PARTY_NOTICES.txt"
+    shutil.copyfile(root / notices.name, notices)
+    if not collect_licenses(release, executable).is_file():
+        raise RuntimeError("The license inventory could not be created.")
+    packaged = [executable, executable_checksum, manual, notices] + sorted(p for p in (release / "licenses").rglob("*") if p.is_file())
     archive_path = release.with_suffix(".zip")
     temporary_archive = archive_path.with_suffix(".zip.tmp")
     with ZipFile(temporary_archive, "w", compression=ZIP_DEFLATED) as archive:
-        for name in (executable.name, executable_checksum.name, manual.name):
-            archive.write(release / name, arcname=f"{release.name}/{name}")
+        for path in packaged:
+            archive.write(path, arcname=f"{release.name}/{path.relative_to(release).as_posix()}")
     temporary_archive.replace(archive_path)
     write_sha256(archive_path)
     print(archive_path)

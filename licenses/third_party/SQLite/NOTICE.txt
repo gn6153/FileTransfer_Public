@@ -1,0 +1,4 @@
+SQLite (Python의 sqlite3 모듈이 사용하는 sqlite3.dll)
+SQLite는 퍼블릭 도메인입니다. 원문 안내: https://www.sqlite.org/copyright.html
+(이 파일은 안내문이며 라이선스 원문이 아닙니다. 퍼블릭 도메인에는 배포되는 라이선스 문서가 없습니다.)
+버전: 이 배포본을 만든 Python 3.14.10 환경의 SQLite 3.50.4

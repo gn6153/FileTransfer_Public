@@ -6,3 +6,8 @@ local_test/
 /dist/
 tests/tmp*/
 /design/시안/
+
+# 로컬 점검 목록은 저장소에 올리지 않는다
+public-check.local.txt
+*.local.txt
+*.local.json

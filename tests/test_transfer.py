@@ -51,12 +51,11 @@ class TransferTests(TestCase):
         ui.close_after_job, ui.seq_retry, ui.pause_button = False, None, Mock()
         for widget in ("root", "gwangju", "seoul", "status", "executor",
                        "path", "picker_label", "work_path", "direction", "site_choice",
-                       "progress_bar", "progress_label", "hide_same", "only_missing", "log", "results",
-                       "failed_button", "only_missing_button", "source_label", "target_label", "filters", "feedback",
-                       "transfer_button", "hide_same_button", "select_visible_button", "title_label", "notices"):
+                       "progress_bar", "progress_label", "only_diff", "log", "results",
+                       "failed_button", "source_label", "target_label", "filters", "feedback",
+                       "transfer_button", "only_diff_button", "select_visible_button", "title_label", "notices"):
             setattr(ui, widget, Mock())
-        ui.hide_same.get.return_value = False
-        ui.only_missing.get.return_value = False
+        ui.only_diff.get.return_value = False
         ui.panes = {"광주": ui.gwangju, "서울": ui.seoul}
         for pane in ui.panes.values():
             pane.tree.selection.return_value = ()
@@ -138,7 +137,7 @@ class TransferTests(TestCase):
         self.assertEqual(ui.source, self.target.parent / relative)
         self.assertEqual(ui.target, self.source.parent / relative)
         self.assertEqual(ui.path.get(), str(ui.target))
-        ui.only_missing_button.configure.assert_called_with(text="광주에 없는 파일·폴더만 보기")
+        ui.only_diff_button.configure.assert_called_with(text="가져올 항목만 보기")
 
     def test_reverse_transfer_copies_only_to_the_same_work_path(self):
         ui = self.make_app()
@@ -207,16 +206,12 @@ class TransferTests(TestCase):
         ui = self.make_app()
         snapshot = ui.source_files
 
-        ui.hide_same.get.return_value = True
+        ui.only_diff.get.return_value = True
         ui.apply_filters()
         shown = ui.gwangju.update.call_args.args[0]
         self.assertEqual(set(shown), {"changed.txt", "missing.txt"})
         self.assertEqual(set(ui.seoul.update.call_args.args[0]), {"changed.txt"})  # 받는 쪽도 숨긴다
         self.assertIs(ui.source_files, snapshot)
-
-        ui.only_missing.get.return_value = True
-        ui.apply_filters()
-        self.assertEqual(set(ui.gwangju.update.call_args.args[0]), {"missing.txt"})
 
     def test_filters_hide_folders_with_nothing_to_show_below_them(self):
         def put(root, relative, data, when=None):
@@ -235,24 +230,17 @@ class TransferTests(TestCase):
         (src / "empty_on_both").mkdir(); (dst / "empty_on_both").mkdir()
         ui = self.make_app()
 
-        ui.hide_same.get.return_value = True
+        ui.only_diff.get.return_value = True
         ui.apply_filters()
         shown = set(ui.gwangju.update.call_args.args[0])
         self.assertEqual({name for name in shown if "/" not in name} - {self.source.name},
                          {"has_missing", "has_changed", "whole_folder_missing"})
 
-        ui.hide_same.get.return_value = False
-        ui.only_missing.get.return_value = True
-        ui.apply_filters()
-        shown = set(ui.gwangju.update.call_args.args[0])
-        self.assertEqual({name for name in shown if "/" not in name} - {self.source.name},
-                         {"has_missing", "whole_folder_missing"})
-
     def test_folders_stay_visible_when_their_content_cannot_be_checked(self):
         (self.source.parent / "folder").mkdir()
         (self.target.parent / "folder").mkdir()
         ui = self.make_app()
-        ui.only_missing.get.return_value = True
+        ui.only_diff.get.return_value = True
         with patch.object(app, "list_files", side_effect=OSError("권한 없음")):
             ui.apply_filters()
         self.assertIn("folder", ui.gwangju.update.call_args.args[0])

@@ -198,11 +198,11 @@ class GeneralTransferScenarios(Window):
         app = self.open()
         tree = self.source_tree()
         self.assertEqual(tree.set("dated.txt", "comparison"), "같음 · 서울 날짜만 최신")
-        app.hide_same.set(True); app.toggle_filter(); self.settle()
+        app.only_diff.set(True); app.toggle_filter(); self.settle()
         for office in ("광주", "서울"):
             self.assertEqual(app.panes[office].tree.get_children(), ("theirs.txt",))
         # 보기만 바뀐다. 직접 고르면 전과 같이 규칙과 확인 창을 거쳐 받는다.
-        app.hide_same.set(False); app.toggle_filter(); self.settle()
+        app.only_diff.set(False); app.toggle_filter(); self.settle()
         self.answers.newer = True
         self.transfer("dated.txt")
         self.assertEqual((self.seoul / "dated.txt").read_bytes(), b"1234")
@@ -225,9 +225,9 @@ class GeneralTransferScenarios(Window):
         put(self.seoul, "mine.txt", b"mine")
         app = self.open()
         lists = lambda: {office: set(app.panes[office].tree.get_children()) for office in ("광주", "서울")}
-        app.hide_same.set(True); app.toggle_filter(); self.settle()
+        app.only_diff.set(True); app.toggle_filter(); self.settle()
         self.assertEqual(lists(), {"광주": {"changed.txt"}, "서울": {"changed.txt", "mine.txt"}})
-        app.hide_same.set(False); app.toggle_filter(); self.settle()
+        app.only_diff.set(False); app.toggle_filter(); self.settle()
         self.assertEqual(lists()["서울"], {"same.txt", "pack", "changed.txt", "mine.txt"})
 
     def test_touchpad_scrolling_moves_a_list_row_by_row(self):
@@ -288,7 +288,7 @@ class GeneralTransferScenarios(Window):
             self.root.update()
             time.sleep(0.01)
         self.source_tree().selection_set("a.txt", "folder")
-        app.hide_same.set(False)
+        app.only_diff.set(False)
         self.root.update()
         self.assertEqual(self.calls, [])
 
@@ -401,33 +401,30 @@ class GeneralTransferScenarios(Window):
         differing = {"newer_there.txt", "size.txt", "part_second.txt"}  # newer_here는 크기가 같아 받을 것이 없다
         missing = {"missing.txt", "deep_missing", "no_folder", "mixed", "empty_there"}
 
-        def show(hide_same, only_missing):
-            app.hide_same.set(hide_same)
-            app.only_missing.set(only_missing)
+        def show(only_diff):
+            app.only_diff.set(only_diff)
             app.apply_filters()
             self.settle()
             return set(self.source_tree().get_children())
 
-        self.assertEqual(show(True, False), differing | missing | {"deep_diff"})
-        self.assertEqual(show(False, True), missing)      # 내 쪽에 있는 파일은 달라도 숨긴다
-        self.assertEqual(show(True, True), missing)
-        self.assertEqual(show(False, False), everything)
+        self.assertEqual(show(True), differing | missing | {"deep_diff"})
+        self.assertEqual(show(False), everything)
 
         # 펼친 폴더 안에도 같은 규칙이 적용되고, 켜고 끄고 정렬해도 목록이 깨지지 않는다
         for key in ("mixed", "deep_missing", "all_same"):
             self.expand(key)
-        show(False, True)
+        show(True)
         tree = self.source_tree()
         self.assertEqual(set(tree.get_children("mixed")), {"mixed/new.txt"})
         self.expand("deep_missing/sub")
         self.assertEqual(set(tree.get_children("deep_missing/sub")), {"deep_missing/sub/z.txt"})
         app.sort_by("size")
-        self.assertEqual(set(self.source_tree().get_children()), missing)
-        self.assertEqual(show(False, False), everything)
+        self.assertEqual(set(self.source_tree().get_children()), differing | missing | {"deep_diff"})
+        self.assertEqual(show(False), everything)
         self.assertEqual(set(self.source_tree().get_children("mixed")), {"mixed/same.txt", "mixed/new.txt"})
 
         # 폴더 안으로 들어가도 필터가 유지되고, 받은 뒤에는 사라진다
-        show(False, True)
+        show(True)
         self.enter("mixed")
         self.assertEqual(set(self.source_tree().get_children()), {"new.txt"})
         self.assertEqual(self.transfer("new.txt"), {"new.txt": "성공"})
@@ -440,7 +437,7 @@ class GeneralTransferScenarios(Window):
         self.expand("folder")
         # 펼친 뒤 상대 파일이 없어졌다면, 하위 확인 결과는 "보일 것 없음"인데 펼쳐 둔 줄은 남아 있다
         (self.gwangju / "folder/new.txt").unlink()
-        app.only_missing.set(True)
+        app.only_diff.set(True)
         app.apply_filters()
         self.settle()
         self.assertEqual(self.source_tree().get_children(), ())
@@ -453,16 +450,16 @@ class GeneralTransferScenarios(Window):
         app = self.open()
         self.calls.clear()
         with patch.object(remote_copy, "MANIFEST_PAGE", 1):
-            app.only_missing.set(True)
+            app.only_diff.set(True)
             app.toggle_filter()
             self.settle()
         self.assertEqual(self.source_tree().get_children(), ("has_new",))
         scans = self.calls.count("manifest")
         self.assertGreaterEqual(scans, 3)          # 쪽을 나눠 끝까지 읽었다
         app.sort_by("#0")
-        app.only_missing.set(False)
+        app.only_diff.set(False)
         app.toggle_filter()
-        app.only_missing.set(True)
+        app.only_diff.set(True)
         app.toggle_filter()
         self.settle()
         self.assertEqual(self.calls.count("manifest"), scans)
@@ -497,7 +494,7 @@ class GeneralTransferScenarios(Window):
 
         app.remote.exchange = slow
         with patch.object(remote_copy, "MANIFEST_PAGE", 1):
-            app.only_missing.set(True)
+            app.only_diff.set(True)
             self.root.after(600, stop)
             app.toggle_filter()
             self.settle()
@@ -730,9 +727,9 @@ class GeneralTransferScenarios(Window):
         app = self.open()
         names = lambda: set(self.source_tree().get_children())
         everything = names()
-        app.only_missing.set(True); app.apply_filters(); self.settle()
+        app.only_diff.set(True); app.apply_filters(); self.settle()
         self.assertEqual(names(), {"has_new", "top.txt"})
-        app.only_missing.set(False); app.apply_filters(); self.settle()
+        app.only_diff.set(False); app.apply_filters(); self.settle()
         self.assertEqual(names(), everything)
 
     def test_the_other_office_not_running_is_waiting_not_an_error(self):
@@ -1469,7 +1466,7 @@ class ControlScenarios(SequenceScenarios):
         with patch.object(local, "WorkDialog") as dialog:
             self.start_general("f")
             self.pump(lambda: len(snapshot(self.seoul)) >= 5)
-            for widget in (app.refresh_button, app.hide_same_button, app.transfer_button, app.mode_buttons[1]):
+            for widget in (app.refresh_button, app.only_diff_button, app.transfer_button, app.mode_buttons[1]):
                 app.on_busy_click(SimpleNamespace(widget=widget))
                 for _ in range(3):
                     self.root.update()
@@ -1781,7 +1778,7 @@ class ControlScenarios(SequenceScenarios):
             app.start()
 
         app.remote.tree = slow_tree
-        app.only_missing.set(True)
+        app.only_diff.set(True)
         self.root.after(150, meddle)
         app.apply_filters()
         self.settle()
