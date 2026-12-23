@@ -208,6 +208,35 @@ class Sending(Offices):
         self.assertEqual(sorted(set(self.statuses(results).values())), ["건너뜀", "성공"], (results, self.errors))
         self.assertEqual(snapshot(self.gwangju)["newer.txt"], b"seoul is newer")
 
+    def answer_unknown(self, times):
+        """The sender's status questions are taken by another PC of the same office that does not know this send."""
+        original, left = self.sender[None].exchange, [times]
+
+        def exchange(action, **fields):
+            if action == "pushstatus" and left[0] > 0:
+                left[0] -= 1
+                return {"state": "unknown"}
+            return original(action, **fields)
+
+        self.sender[None].exchange = exchange
+
+    def test_a_few_unknown_answers_from_another_pc_do_not_lose_the_send(self):
+        plan = self.plan(self.build())
+        self.answer_unknown(push.UNKNOWN_ANSWERS - 1)
+        results = self.send(plan)
+        self.assertEqual(sorted(set(self.statuses(results).values())), ["건너뜀", "성공"], (results, self.errors))
+        self.assertEqual(snapshot(self.gwangju)["newer.txt"], b"seoul is newer")
+
+    def test_unknown_answers_to_the_end_are_told_without_claiming_a_restart(self):
+        self.build()
+        plan = self.plan(["new.txt"])
+        self.answer_unknown(1000)
+        results = self.send(plan)
+        reason = results["new.txt"].reason
+        self.assertEqual(results["new.txt"].status, "보류")
+        self.assertIn("다른 PC", reason)
+        self.assertNotIn("다시 시작되어 이 보내기를 잃었습니다", reason)
+
     def test_files_that_changed_after_the_approval_are_held(self):
         names = self.build()
         plan = self.plan(names)

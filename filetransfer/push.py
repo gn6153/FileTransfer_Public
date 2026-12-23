@@ -33,6 +33,7 @@ PUSH_RULES = {"new": "신규 파일만", "newer": "신규 + 더 최신이면 덮
 PAGE = 500                  # 한 응답에 담는 파일 목록·결과 줄 수
 STATUS_SECONDS = 5          # 보내는 쪽이 받는 쪽의 진행을 묻는 간격
 ANSWER_SECONDS = 90         # 받는 쪽 화면이 이 시간 안에 시작하지 않으면 보내기를 거둔다
+UNKNOWN_ANSWERS = 5         # "모른다"는 답이 연달아 이만큼 와야 놓친 것으로 본다(같은 사무실의 다른 PC가 대신 답했을 수 있다)
 LOST_ANSWERS = 3            # 연달아 이만큼 응답이 없으면 연결이 끊긴 것으로 본다
 TRIES, RETRY_SECONDS = 3, 2  # 읽기만 하는 요청은 한 번 끊겨도 전체를 버리지 않고 다시 묻는다
 STATUSES = ("성공", "건너뜀", "보류", "실패")
@@ -45,6 +46,8 @@ REFUSALS = {
 SOURCE_CHANGED = "보낸 뒤 원본이 바뀌어 받지 않았습니다. 다시 비교해 보내세요."
 TARGET_CHANGED = "보낸 뒤 받는 쪽 파일이 바뀌어 덮지 않았습니다. 다시 비교해 보내세요."
 UNFINISHED = "받는 쪽에서 처리하기 전에 끝나 보내지 못했습니다."
+LOST_TRACK = ("{other}가 이 보내기의 진행을 알려 주지 않았습니다. {other}의 다른 PC가 받았거나 앱이 다시 시작되었을 수 있습니다. "
+              "{other}에서 결과를 확인하세요. 받지 못했다면 다시 비교해 보내세요.")
 
 
 def subject(office):
@@ -395,7 +398,7 @@ def follow(hub, remote, push_id, area, base, rule, pending, control, keep, progr
         raise
     if reply.get("refused"):
         raise Refused(reply["refused"], other, mine)
-    seen, lost, stopped_sent, started = 0, 0, False, time.monotonic()
+    seen, lost, unknown, stopped_sent, started = 0, 0, 0, False, time.monotonic()
     problem = ""
     while True:
         if control.stopped.is_set() and not stopped_sent:
@@ -429,8 +432,14 @@ def follow(hub, remote, push_id, area, base, rule, pending, control, keep, progr
                 break
             raise Refused(status.get("reason"), other, mine)
         if state == "unknown":
-            problem = f"{other} 앱이 다시 시작되어 이 보내기를 잃었습니다. 다시 비교해 보내세요."
-            break
+            # 같은 사무실의 다른 PC가 상태 질문을 먼저 집어 "모른다"고 답했을 수 있다. 몇 번 더 묻고 나서 놓친 것으로 본다.
+            unknown += 1
+            if unknown >= UNKNOWN_ANSWERS:
+                problem = LOST_TRACK.format(other=other)
+                break
+            wait(STATUS_SECONDS)
+            continue
+        unknown = 0
         if state == "done" and not status.get("more"):
             problem = status.get("reason", "")
             break
