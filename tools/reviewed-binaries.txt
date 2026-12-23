@@ -1,4 +1,8 @@
 # Binary files a person has reviewed and approved for the public repository.
 # Format: <SHA-256>  <path>. The check matches the hash, so changed content is blocked again.
 # Add a line only after looking at the file and its metadata for company or personal information.
-# (No entries yet: the tracked images have not been reviewed one by one. See THIRD_PARTY_NOTICES.txt section 3.)
+# Reviewed 2026-12-23 (dummy-data screenshots, public manual PDF, anonymized prototype: the UNC-looking host is a placeholder)
+60e08710abad0b211641325410ecce55cb5106315ae10a2d4ecef956d2da71e2  docs/images/main-lists.png
+09f5ed62e153d88e3af21e4c084c1a4d2aec9de2f9ba3328a698cc8dda8b9063  docs/images/main-results.png
+2b6c960673590688e4652473211d570802af5917f8befa8280226347e77ded57  docs/manual/FileTransfer_사용설명서.pdf
+a9a2c944aac5e5fd987a3bcbe1da9689cd6b30f02073f3ed163465027db36342  docs/ui/prototype.html
